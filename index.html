@@ -157,6 +157,15 @@ button,.pill,.bt{touch-action:manipulation;-webkit-tap-highlight-color:transpare
 .gl{display:flex;justify-content:space-between;padding:8px 2px;border-bottom:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}
 .sbg{width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;text-align:left;gap:10px;align-items:flex-start;cursor:pointer}
 .note{font-size:12px;color:var(--mut);text-align:center;margin-top:8px}
+.mtg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.mts{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:4px;color:inherit;min-height:118px}
+.mts b{font-size:17px;line-height:1.2}.mts.on{border-color:var(--teal);background:linear-gradient(150deg,#123a34,#0f1414 75%)}.mts.on .lbl{color:var(--teal)}.mts.dn{opacity:.75}.mts.dn .lbl{color:var(--teal)}
+.mtl{width:100%;text-align:left;color:inherit;display:block}.mtl.lk{opacity:.55}
+.dots{display:flex;gap:4px}.dots i{flex:1;height:5px;border-radius:3px;background:var(--line)}.dots i.y{background:var(--teal)}.dots i.c{background:#f1f3f2}
+.mst{align-items:center;gap:10px}.mst.y b{color:var(--mut)}.mst.c{border-left:3px solid var(--teal);padding-left:8px}.mst a,.mte a{color:var(--teal)}
+.mte{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}.mte b{display:block;font-size:15px}.mte .lnk{font-size:13px;padding:0}
+.mtk{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:none;display:grid;place-items:center;margin-top:2px}.mtk svg{width:16px;height:16px;fill:none;stroke:transparent;stroke-width:3;stroke-linecap:round}
+.mte.on .mtk{background:var(--teal);border-color:var(--teal)}.mte.on .mtk svg{stroke:#042420}.mte.on b{color:var(--mut)}
 .lnk{color:var(--teal);font-size:13px;font-weight:600;text-decoration:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
@@ -203,7 +212,7 @@ const DEF = {
     it('', 'Пять намазов вовремя', 'Главное в дне', true),
     it('05:30', 'Подъём без телефона', 'Первый час — без ленты', true),
     it('06:00', 'Коран', 'Хотя бы страница и смысл', true),
-    Object.assign(it('06:30', 'Тренировка', 'Программа из «Тренировок»', false, 'workout', 'g1'), { inv: { n: 1 } }),
+    Object.assign(it('06:30', 'Тренировка', 'Мастер тела: тренировка дня', false, 'workout', 'g1'), { inv: { n: 1 } }),
     it('08:00', 'Глубокая работа', 'Работа: одна главная задача', false),
     it('13:00', 'Обед', 'Без экрана', false),
     it('14:00', 'Глубокая работа (2)', 'Свои проекты', false),
@@ -227,21 +236,6 @@ const DEF = {
       mods: mods(['Закон Ома и цепи', 'Мультиметр: напряжение, ток, обрыв', 'Чтение схем', 'Стартер и генератор', 'CAN-шина и диагностика'], 'c4') },
     { id: 'c5', title: 'Английский', desc: 'Рабочий английский для собеседований и переписки', hue: 268, link: '',
       mods: mods(['Самопрезентация за 2 минуты', 'Деловая переписка', 'Отчёт о работе на английском', 'Разговор 15 минут без пауз']) }
-  ],
-  programs: [
-    { id: 'p1', cat: 'Дом', season: 'СЕЗОН 1', title: 'Без инвентаря', desc: '3 тренировки по кругу, 30–40 минут', log: [],
-      workouts: [wk('День A · низ', 'Приседания 4×20\nВыпады 3×12 на ногу\nЯгодичный мост 3×20\nПланка 3×45 с'),
-                 wk('День B · верх', 'Отжимания 5×макс\nОбратные отжимания от стула 4×15\nПланка боковая 3×30 с\nСупермен 3×15'),
-                 wk('День C · круг', '5 кругов: 15 бёрпи, 20 приседаний, 15 отжиманий, 30 с скалолаз')] },
-    { id: 'p2', cat: 'Гантели', season: 'СЕЗОН 2', title: 'Сила с гантелями', desc: 'Две тренировки, прогрессия веса', log: [],
-      workouts: [wk('День A', 'Гоблет-присед 4×10\nЖим гантелей лёжа 4×10\nТяга гантели в наклоне 4×10\nЖим над головой 3×10'),
-                 wk('День B', 'Румынская тяга 4×10\nВыпады с гантелями 3×10\nПодъём на бицепс 3×12\nФранцузский жим 3×12')] },
-    { id: 'p3', cat: 'Зал', season: 'СЕЗОН 3', title: 'Фулбади 3 раза в неделю', desc: 'Базовые движения, запись весов', log: [],
-      workouts: [wk('День A', 'Присед 5×5\nЖим лёжа 5×5\nТяга штанги 5×5'),
-                 wk('День B', 'Становая 3×5\nЖим стоя 5×5\nПодтягивания 5×макс'),
-                 wk('День C', 'Фронтальный присед 4×6\nЖим на наклонной 4×8\nТяга верхнего блока 4×10')] },
-    { id: 'p4', cat: 'Кардио', season: 'СЕЗОН 4', title: 'Жиросжигание', desc: 'Шаги и лёгкий бег', log: [],
-      workouts: [wk('Ходьба', '10 000 шагов в быстром темпе'), wk('Бег', 'Разминка 5 мин, бег 20 мин, заминка 5 мин')] }
   ]
 };
 
@@ -322,7 +316,7 @@ const sptHours = (d) => { try { const t = JSON.parse(localStorage.getItem('spt-t
 const sptSecDays = () => { const o = {}; try { const t = JSON.parse(localStorage.getItem('spt-time2') || 'null'); if (t && t.days) for (const d in t.days) { const v = t.days[d]; o[d] = typeof v === 'number' ? v : (v && typeof v === 'object' ? Object.values(v).reduce((a, b) => a + (+b || 0), 0) : 0); } } catch (e) {} return o; };
 const sptU = (u) => u === 'мин' ? 60 : 3600;
 const gInv = (g, ym) => {
-  const rows = subs(g).map((z) => ({ s: z, u: sU(z), cnt: 0, sum: 0, tr: 0, items: cfg.items.filter((x) => x.goalId === g.id && x.subId === z.id) }));
+  const rows = subs(g).map((z) => ({ s: z, u: sU(z), cnt: 0, sum: 0, tr: 0, mtc: 0, items: cfg.items.filter((x) => x.goalId === g.id && x.subId === z.id) }));
   const by = new Map(rows.map((r) => [r.s.id, r])), im = new Map(cfg.items.filter((x) => x.goalId === g.id && x.subId).map((x) => [x.id, x]));
   for (const m in months) { if (ym && m !== ym) continue; for (const d in months[m]) { const rc = months[m][d]; (rc.done || []).forEach((id) => {
     const x = im.get(id), row = x && by.get(x.subId); if (!row) return;
@@ -330,6 +324,7 @@ const gInv = (g, ym) => {
     if (a == null && x.auto === 'spt') { if (row.s.spt) return; if (row.u === 'ч') a = sptHours(d) || null; }
     row.cnt++; row.sum += a != null ? a : invN(x);
   }); } }
+  rows.filter((r) => r.s.mtl).forEach((r) => { r.mtc = ((cfg.mt && cfg.mt.hist) || []).filter((h) => (!ym || h.d.startsWith(ym)) && (r.s.mtl === 'all' || h.l === r.s.mtl)).length; r.sum += r.mtc; });
   const tr = rows.filter((r) => r.s.spt);
   if (tr.length) { const days = sptSecDays(); let sec = 0; for (const d in days) if (!ym || d.startsWith(ym)) sec += days[d]; tr.forEach((r) => { r.tr = Math.round(sec / sptU(r.u) * 10) / 10; r.sum += r.tr; }); }
   return rows;
@@ -365,7 +360,7 @@ function goalStrip() {
     const m = isMeas(g), c = m ? gCur(g) : null, p = m ? gPct(g) : gSubPct(g), ns = subs(g).length;
     const gv = m ? '<b>' + (c == null ? '—' : fmt(c)) + '</b> → ' + fmt(g.target) + ' ' + esc(g.unit) : (g.target != null ? '→ <b>' + fmt(g.target) + '</b> ' + esc(g.unit) : '<b>' + ns + '</b> ' + (ns === 1 ? 'подцель' : ns > 1 && ns < 5 ? 'подцели' : 'подцелей'));
     const win = gReached(g), gm = win ? '✓ Достигнута — нажми и отправь в банк' : m ? (c == null ? 'нажми и внеси первый замер' : Math.round(p * 100) + '%') : (p != null ? Math.round(p * 100) + '% по подцелям' : ns ? '' : 'нажми и добавь подцели');
-    return '<button class="gc' + (win ? ' win' : '') + '" data-a="goal" data-i="' + i + '"><span class="gt">' + esc(g.title) + '</span><span class="gv">' + gv + '</span><span class="gb"><i style="width:' + ((p || 0) * 100) + '%"></i></span><span class="gm">' + [gm, gDl(g)].filter(Boolean).join(' · ') + '</span>' + (() => { const rows = gInv(g).filter((r) => r.cnt || r.tr); return rows.length ? '<span class="gi">' + esc(rows.slice(0, 3).map((r) => r.s.title + ' ' + invTxt(r)).join(' · ')) + '</span>' : ''; })() + '</button>';
+    return '<button class="gc' + (win ? ' win' : '') + '" data-a="goal" data-i="' + i + '"><span class="gt">' + esc(g.title) + '</span><span class="gv">' + gv + '</span><span class="gb"><i style="width:' + ((p || 0) * 100) + '%"></i></span><span class="gm">' + [gm, gDl(g)].filter(Boolean).join(' · ') + '</span>' + (() => { const rows = gInv(g).filter((r) => r.cnt || r.tr || r.mtc); return rows.length ? '<span class="gi">' + esc(rows.slice(0, 3).map((r) => r.s.title + ' ' + invTxt(r)).join(' · ')) + '</span>' : ''; })() + '</button>';
   }).join('') + '<button class="gc add" data-a="goal" data-i="-1">' + ic('plus') + 'Цель</button>' + (() => { const n = goals().filter((g) => g.done).length; return n ? '<button class="gc add bank" data-a="bank">' + ic('trophy') + 'Банк целей<b>' + n + '</b></button>' : ''; })() + '</div>';
 }
 function editGoal(i) {
@@ -389,7 +384,7 @@ function editGoal(i) {
   const win = gReached(g);
   const body = (win ? '<div class="winb">' + ic('trophy') + '<div><b>Цель достигнута</b><span>Отправь её в банк выполненных — место освободится для следующей.</span></div></div><button type="button" class="bt" id="gbank" style="width:100%;margin:0 0 12px">В банк выполненных целей</button>' : '') + head +
     '<div class="lbl" style="margin:14px 0 4px">Подцели — что ведёт к ней</div>' +
-    iv.map((r, si) => { const m = ivm.get(r.s.id), tg = num(r.s.target), v = rowVal(r); return '<button type="button" class="gl sbg" data-sub="' + si + '"><span style="flex:1;min-width:0">' + esc(r.s.title) + '<span class="sub" style="display:block;font-size:12px">' + (r.items.length || r.s.spt ? esc(r.items.map((x) => x.title).concat(r.s.spt ? ['тренажёр ' + fmt(r.tr) + ' ' + r.u] : []).join(', ')) : 'нет привязанных дел') + ' · в этом месяце ' + (m && (m.cnt || m.tr) ? '+' + esc(invTxt(m)) : '—') + '</span>' + (tg ? '<span class="gb" style="display:block;margin-top:6px"><i style="width:' + Math.min(100, v / tg * 100) + '%"></i></span>' : '') + '</span><b style="font-variant-numeric:tabular-nums;white-space:nowrap">' + esc(invTxt(r)) + (tg ? ' / ' + fmt(tg) : '') + '</b></button>'; }).join('') +
+    iv.map((r, si) => { const m = ivm.get(r.s.id), tg = num(r.s.target), v = rowVal(r); return '<button type="button" class="gl sbg" data-sub="' + si + '"><span style="flex:1;min-width:0">' + esc(r.s.title) + '<span class="sub" style="display:block;font-size:12px">' + (r.items.length || r.s.spt || r.s.mtl ? esc(r.items.map((x) => x.title).concat(r.s.spt ? ['тренажёр ' + fmt(r.tr) + ' ' + r.u] : []).concat(r.s.mtl ? ['Мастер тела ' + r.mtc + ' ступ.'] : []).join(', ')) : 'нет привязанных дел') + ' · в этом месяце ' + (m && (m.cnt || m.tr || m.mtc) ? '+' + esc(invTxt(m)) : '—') + '</span>' + (tg ? '<span class="gb" style="display:block;margin-top:6px"><i style="width:' + Math.min(100, v / tg * 100) + '%"></i></span>' : '') + '</span><b style="font-variant-numeric:tabular-nums;white-space:nowrap">' + esc(invTxt(r)) + (tg ? ' / ' + fmt(tg) : '') + '</b></button>'; }).join('') +
     (iv.length ? '' : '<p class="empty">Подцелей пока нет. Добавь то, что ведёт к цели, — потом в «Сегодня» привяжи к подцели дело, и каждая отметка пойдёт в её счётчик.</p>') +
     '<button type="button" class="lnk" id="subadd" style="margin:8px 0 2px">+ Подцель</button>' +
     (cfg.ch.goalId === g.id ? '<div class="gl"><span>Вызов: ' + esc(cfg.ch.title) + '</span><span class="sub">месяц</span></div>' : '') +
@@ -411,7 +406,7 @@ function editGoal(i) {
 
 function finishGoal(i) {
   const g = goals()[i];
-  g.done = today(); g.doneVal = isMeas(g) ? gCur(g) : null; g.doneSubs = gInv(g).filter((r) => r.cnt || r.tr).map((r) => ({ t: r.s.title, v: invTxt(r) }));
+  g.done = today(); g.doneVal = isMeas(g) ? gCur(g) : null; g.doneSubs = gInv(g).filter((r) => r.cnt || r.tr || r.mtc).map((r) => ({ t: r.s.title, v: invTxt(r) }));
   if (cfg.ch.goalId === g.id) cfg.ch.goalId = '';
   saveCfg();
   const d = gDays(g);
@@ -437,10 +432,12 @@ function editSub(gi, si) {
     fld('Сколько за одну отметку', 'n', String(num(z.n) ?? 1).replace('.', ','), 'dec') +
     '<label class="cbx"><input type="checkbox" name="ask"' + (z.ask ? ' checked' : '') + '> Спрашивать «сколько?» при отметке</label>' +
     '<label class="cbx"><input type="checkbox" name="spt"' + (z.spt ? ' checked' : '') + '> Сам добавлять время из тренажёра «Испанский по плейлистам»</label>' +
+    '<label class="fld">Сам считать взятые ступени «Мастера тела»<select name="mtl"><option value="">нет</option><option value="all"' + (z.mtl === 'all' ? ' selected' : '') + '>все лестницы</option>' + MT.map((l) => '<option value="' + l.id + '"' + (z.mtl === l.id ? ' selected' : '') + '>' + esc(l.t) + '</option>').join('') + '</select></label>' +
     fld('Планка подцели (необязательно)', 'target', z.target ?? '', 'dec'), (f) => {
-    const v = { title: f.title.value.trim(), u: f.u.value.trim() || 'раз', n: num(f.n.value) ?? 1, ask: f.ask.checked, target: num(f.target.value), spt: f.spt.checked };
+    const v = { title: f.title.value.trim(), u: f.u.value.trim() || 'раз', n: num(f.n.value) ?? 1, ask: f.ask.checked, target: num(f.target.value), spt: f.spt.checked, mtl: f.mtl.value };
     if (!v.title) { f.title.focus(); return false; }
     if (v.spt && v.u !== 'ч' && v.u !== 'мин') v.u = 'ч';
+    if (v.mtl && !v.spt) v.u = 'ступ.';
     if (isNew) subs(g).push(Object.assign({ id: uid() }, v)); else Object.assign(z, v);
     saveCfg(); editGoal(gi); return false;
   }, isNew ? null : () => { g.subs.splice(si, 1); cfg.items.forEach((x) => { if (x.subId === z.id) { x.subId = ''; x.goalId = ''; } }); saveCfg(); });
@@ -573,6 +570,7 @@ function autoSync() {
 }
 function migrate() {
   cfg.mig = cfg.mig || [];
+  if (!cfg.mig.includes('mt1')) { cfg.mig.push('mt1'); delete cfg.programs; cfg.items.forEach((x) => { if (x.sub === 'Программа из «Тренировок»') x.sub = 'Мастер тела: тренировка дня'; }); saveCfg(); }
   if (!cfg.mig.includes('kind1')) { cfg.mig.push('kind1'); goals().forEach((g) => { if (!g.kind) g.kind = (g.src === 'spt' || /кг|kg|lb|%|см|cm/i.test(g.unit || '') || /масс|вес|жир|талия/i.test(g.title || '')) ? 'measure' : 'steps'; }); saveCfg(); }
   if (!cfg.mig.includes('sub1')) { cfg.mig.push('sub1'); cfg.items.forEach((x) => { const g = gById(x.goalId); if (!g) return; if (!x.subId) { const z = { id: uid(), title: x.title, u: (x.inv && x.inv.u || 'раз').trim() || 'раз', n: x.inv && num(x.inv.n) != null ? num(x.inv.n) : 1, ask: !!(x.inv && x.inv.ask), target: null }; subs(g).push(z); x.subId = z.id; } delete x.inv; }); saveCfg(); }
   if (!cfg.mig.includes('spt2')) { cfg.mig.push('spt2'); let z0 = null; goals().forEach((g) => subs(g).forEach((z) => { if (!z0 && sU(z) === 'ч' && /испан|spanish|español/i.test(z.title)) z0 = z; })); if (z0) { z0.spt = true; saveCfg(); } }
@@ -589,16 +587,167 @@ function rAc() {
   return top('Академия') + '<div class="prog"><span>Прогресс Академии</span><b>' + dn + ' из ' + all + '</b></div><div class="sh" style="margin-top:4px"><div><h2>Курсы и направления</h2></div><button class="pill" data-a="course" data-i="-1">' + ic('plus') + '</button></div>' + cfg.courses.map((c, i) => c.kind === 'spt' ? sptCover(c, i) : cover(c, i)).join('');
 }
 
-const DUMB = '<svg viewBox="0 0 200 120" aria-hidden="true"><rect x="20" y="30" width="22" height="60" rx="6" fill="#1b1b1b"/><rect x="44" y="40" width="14" height="40" rx="4" fill="#333"/><rect x="58" y="54" width="84" height="12" rx="6" fill="#555"/><rect x="142" y="40" width="14" height="40" rx="4" fill="#333"/><rect x="158" y="30" width="22" height="60" rx="6" fill="#1b1b1b"/><ellipse cx="100" cy="108" rx="80" ry="6" fill="#000" opacity=".12"/></svg>';
+// ===== Мастер тела: лестницы прогрессий, только свой вес =====
+const MTB = [['s', 'Сила'], ['k', 'Элементы'], ['f', 'Гибкость']];
+const MTK = { r: '3 подхода, сколько получается чисто. Отдых 1,5–2 мин.', h: '3 подхода удержания. Отдых 1–2 мин.', s: '5–10 минут практики: короткие попытки, качество важнее количества.', f: '2–3 подхода по 30–60 с. Дыши спокойно, тянуть до лёгкого дискомфорта, не до боли.' };
+const ML = (id, b, t, k, cue, steps) => ({ id, b, t, k, cue, steps: steps.map(([ru, en, n]) => ({ ru, en, n })) });
+const MT = [
+  ML('push', 's', 'Отжимания', 'r', 'Тело — прямая доска, локти под 45° к корпусу, грудь до пола.', [
+    ['От стены', 'wall push up', '3×20'], ['От стола или подоконника', 'incline push up', '3×15'], ['С колен', 'knee push up', '3×15'],
+    ['Классические', 'push up proper form', '3×12'], ['Алмазные', 'diamond push up', '3×10'], ['Ноги на возвышении', 'decline push up', '3×10'],
+    ['Псевдопланш-отжимания', 'pseudo planche push up', '3×8'], ['Лучник', 'archer push up', '3×6 на руку'],
+    ['На одной руке от возвышения', 'one arm incline push up', '3×5 на руку'], ['На одной руке', 'one arm push up', '3×3 на руку']]),
+  ML('pull', 's', 'Подтягивания', 'r', 'Начинай с опущенных и сведённых лопаток, без раскачки, подбородок выше перекладины.', [
+    ['Вис на турнике', 'dead hang', '3×30 с'], ['Подтягивания лопатками', 'scapular pull ups', '3×10'], ['Негативы, спуск 5 с', 'negative pull ups', '3×5'],
+    ['Классические', 'pull up proper form', '3×8'], ['К груди', 'chest to bar pull up', '3×6'], ['С уголком (L-sit)', 'l sit pull up', '3×6'],
+    ['Лучник', 'archer pull up', '3×5 на руку'], ['Печатная машинка', 'typewriter pull up', '3×4 на сторону'],
+    ['Негатив на одной руке', 'one arm negative pull up', '3×3 на руку'], ['На одной руке', 'one arm pull up', '1 на руку']]),
+  ML('row', 's', 'Горизонтальная тяга', 'r', 'Низкий турник или крепкий стол. Корпус прямой, тянешь грудь к перекладине.', [
+    ['Под высоким углом', 'incline inverted row', '3×12'], ['Ноги на полу, корпус горизонтально', 'inverted row', '3×10'],
+    ['Ноги на возвышении', 'feet elevated inverted row', '3×10'], ['Лучник', 'archer row', '3×6 на руку'], ['Тяга в группировке (tuck front lever row)', 'tuck front lever row', '3×6']]),
+  ML('dip', 's', 'Брусья', 'r', 'Плечи вниз от ушей, опускайся до угла 90° в локте, корпус чуть вперёд.', [
+    ['Упор на брусьях', 'parallel bar support hold', '3×30 с'], ['Негативы, спуск 5 с', 'negative dips', '3×5'], ['Отжимания на брусьях', 'parallel bar dips', '3×8'],
+    ['Брусья 3×15', 'dips form', '3×15'], ['Глубокие с паузой внизу', 'deep dips pause', '3×8'], ['Русские отжимания на брусьях', 'russian dips', '3×6']]),
+  ML('legs', 's', 'Ноги', 'r', 'Колено идёт по линии носка, пятка на полу, спина ровная.', [
+    ['Присед', 'bodyweight squat form', '3×20'], ['Сплит-присед', 'split squat', '3×10 на ногу'], ['Болгарский присед', 'bulgarian split squat', '3×10 на ногу'],
+    ['Шримп для начинающих', 'beginner shrimp squat', '3×6 на ногу'], ['Пистолетик на возвышение', 'box pistol squat', '3×5 на ногу'],
+    ['Пистолетик', 'pistol squat', '3×5 на ногу'], ['Шримп продвинутый', 'advanced shrimp squat', '3×5 на ногу']]),
+  ML('hinge', 's', 'Задняя цепь', 'r', 'Ягодицы и задняя поверхность бедра. Для нордических — ноги под диваном или ремнём.', [
+    ['Ягодичный мост', 'glute bridge', '3×20'], ['Мост на одной ноге', 'single leg glute bridge', '3×12 на ногу'],
+    ['Румынская тяга на одной ноге', 'single leg romanian deadlift bodyweight', '3×10 на ногу'], ['Нордические негативы', 'nordic curl negatives', '3×5'], ['Нордические сгибания', 'nordic hamstring curl', '3×5']]),
+  ML('core', 's', 'Кор', 'h', 'Поясница прижата к полу, рёбра вниз, не задерживай дыхание.', [
+    ['Планка', 'plank proper form', '3×45 с'], ['Hollow body в группировке', 'tuck hollow body hold', '3×30 с'], ['Hollow body', 'hollow body hold', '3×45 с'],
+    ['Подъём коленей в висе', 'hanging knee raises', '3×10'], ['Подъём ног в висе', 'hanging leg raises', '3×10'], ['Ноги к перекладине', 'toes to bar', '3×8'], ['Драконий флаг, негативы', 'dragon flag negatives', '3×5']]),
+  ML('hs', 'k', 'Стойка на руках', 's', 'Пальцы растопырены, плечи вытолкнуты к ушам, тело в одну линию.', [
+    ['Пайк-упор, ноги на возвышении', 'elevated pike hold', '3×30 с'], ['У стены спиной', 'back to wall handstand', '3×30 с'], ['У стены лицом', 'chest to wall handstand', '3×45 с'],
+    ['Отрывы от стены', 'handstand wall toe pulls', '5×5 с'], ['Свободная стойка', 'freestanding handstand beginner', '5×10 с'],
+    ['Свободная стойка 30 с', 'handstand hold balance', '3×30 с'], ['Отжимания в стойке у стены', 'wall handstand push up', '3×5']]),
+  ML('lsit', 'k', 'Уголок (L-sit)', 'h', 'Упор на брусьях или на полу, плечи вниз, ноги прямые и вместе.', [
+    ['С опорой стоп', 'foot supported l sit', '3×20 с'], ['В группировке', 'tuck l sit', '3×15 с'], ['Одна нога прямая', 'one leg l sit', '3×10 с на ногу'],
+    ['Уголок', 'l sit', '3×10 с'], ['Уголок 30 с', 'l sit hold', '3×30 с']]),
+  ML('mu', 'k', 'Выход силой', 'r', 'Взрывная тяга к поясу, быстрый перехват через перекладину, дожим как на брусьях.', [
+    ['Взрывные подтягивания к груди', 'explosive pull ups', '3×5'], ['Высокие подтягивания к поясу', 'high pull ups muscle up', '3×3'],
+    ['Негативы выхода', 'negative muscle up', '3×3'], ['Выход с низкого турника с подпрыгиванием', 'jumping muscle up low bar', '3×3'],
+    ['Первый выход силой', 'first muscle up tutorial', '1'], ['Выход силой', 'strict muscle up', '3×3']]),
+  ML('fl', 'k', 'Передний вис', 'h', 'Прямые руки, лопатки опущены, таз на линии плеч.', [
+    ['В группировке', 'tuck front lever', '3×10 с'], ['Продвинутая группировка', 'advanced tuck front lever', '3×10 с'], ['На одной ноге', 'one leg front lever', '3×8 с'],
+    ['Ноги врозь', 'straddle front lever', '3×6 с'], ['Полный передний вис', 'full front lever', '3×5 с']]),
+  ML('pike', 'f', 'Складка', 'f', 'Ноги прямые, наклон от таза, а не от спины.', [
+    ['Ладони до колен', 'pike stretch beginner', 'до голеней'], ['Ладони до голеней', 'pike flexibility routine', 'до пальцев ног'],
+    ['Пальцы ног', 'pike stretch toes', 'ладони на стопы'], ['Ладони на стопы', 'standing pike palms to floor', 'ладони на пол стоя'], ['Ладони на пол стоя', 'pike compression', 'живот на бёдрах сидя']]),
+  ML('fsplit', 'f', 'Продольный шпагат', 'f', 'Таз смотрит вперёд, задняя нога прямая. Обе стороны.', [
+    ['Выпад с растяжкой', 'low lunge hip flexor stretch', 'таз в 3 ладонях от пола'], ['Таз в 3 ладонях от пола', 'front split progression', 'таз в 2 ладонях'],
+    ['Таз в 2 ладонях', 'front splits routine', 'таз в 1 ладони'], ['Таз в 1 ладони', 'front splits stretch', 'полный шпагат'], ['Полный шпагат', 'front splits hold', 'обе стороны держать 60 с']]),
+  ML('msplit', 'f', 'Поперечный шпагат', 'f', 'Колени и носки смотрят вверх или вперёд, спина ровная.', [
+    ['Широкая стойка, ладони на полу', 'middle split beginner', 'предплечья на полу'], ['Предплечья на полу, лягушка', 'frog stretch', 'таз в 2 ладонях'],
+    ['Таз в 2 ладонях', 'middle split progression', 'таз в 1 ладони'], ['Таз в 1 ладони', 'middle splits routine', 'полный шпагат'], ['Полный поперечный', 'middle split hold', 'держать 60 с']]),
+  ML('bridge', 'f', 'Мост', 'f', 'Толкай грудь к стене за головой, руки прямые, колени не разводи.', [
+    ['Мост на плечах', 'glute bridge hold', '3×30 с'], ['Мост с руками на возвышении', 'elevated bridge', '3×20 с'], ['Мост с пола, руки согнуты', 'bridge progression', '3×15 с'],
+    ['Мост с пола, руки прямые', 'full bridge', '3×20 с'], ['Мост, плечи над кистями', 'bridge shoulders over wrists', '3×20 с']]),
+  ML('shld', 'f', 'Плечи', 'f', 'Медленно, без рывков. Нужна палка или полотенце.', [
+    ['Выкруты с палкой, широкий хват', 'shoulder dislocates', '2×10'], ['Выкруты, хват уже', 'shoulder dislocates narrow', '2×10'],
+    ['Растяжка у стены', 'wall shoulder stretch', '3×45 с'], ['Немецкий вис, ноги на полу', 'german hang beginner', '3×20 с'], ['Немецкий вис', 'german hang', '3×30 с']])
+];
+const MTOPEN = { mu: () => mtLv('pull') >= 4 && mtLv('dip') >= 3, fl: () => mtLv('pull') >= 3 };
+const MTLOCK = { mu: 'Откроется после подтягиваний 3×8 и брусьев 3×8', fl: 'Откроется после подтягиваний 3×8' };
+const mtS = () => cfg.mt || (cfg.mt = { lv: {}, hist: [], log: [], tested: false, n: 0 });
+const mtL = (id) => MT.find((l) => l.id === id);
+const mtLv = (id) => Math.min(mtS().lv[id] || 0, mtL(id).steps.length);
+const mtOpen = (id) => !MTOPEN[id] || MTOPEN[id]();
+const mtDone = (id) => mtLv(id) >= mtL(id).steps.length;
+const mtYT = (en) => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(en + ' tutorial');
+const mtTot = () => MT.reduce((a, l) => a + l.steps.length, 0);
+const mtSum = () => MT.reduce((a, l) => a + mtLv(l.id), 0);
+const MTR = [[0, 'Новичок'], [0.15, 'Ученик'], [0.35, 'Атлет'], [0.6, 'Продвинутый'], [0.85, 'Мастер тела']];
+const mtRank = () => { const p = mtSum() / mtTot(); return MTR.filter(([v]) => p >= v).pop()[1]; };
+const mtWeek = () => { const a = addD(today(), -6); const l = mtS().log.filter((z) => z.d >= a); return { s: l.filter((z) => z.k === 'S').length, f: l.filter((z) => z.k === 'F').length }; };
+let mtBr = 's';
+function mtSession(k) {
+  const st = mtS();
+  if (k === 'F') return ['pike', 'fsplit', 'msplit', 'bridge', 'shld'];
+  const sk = ['lsit', 'mu', 'fl'].filter((id) => mtOpen(id) && !mtDone(id));
+  return ['hs'].concat(sk.length ? [sk[st.n % sk.length]] : []).concat(['pull', 'dip', 'legs', 'hinge', 'row', 'push', 'core']);
+}
+function mtSugg() {
+  const l = mtS().log, last = l.length ? l[l.length - 1] : null, wk = mtWeek();
+  if (last && last.d === today()) return last.k === 'S' ? 'F' : null;
+  if (last && last.k === 'S' && last.d === addD(today(), -1)) return 'F';
+  return wk.s < 3 ? 'S' : 'F';
+}
 function rTr() {
-  const cats = ['Все'].concat([...new Set(cfg.programs.map((p) => p.cat))]);
-  const ps = cfg.programs.map((p, i) => [p, i]).filter(([p]) => trCat === 'Все' || p.cat === trCat);
-  const t = today(), wkToday = (rec(t)?.wk || []).length;
-  return top('Тренировки') + '<div class="chips">' + cats.map((c) => '<button class="pill' + (c === trCat ? ' on' : '') + '" data-a="cat" data-c="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div>' +
-    '<div class="prog"><span>Сегодня</span><b>' + (wkToday ? 'тренировка сделана' : 'ещё не было') + '</b></div>' +
-    '<div class="sh" style="margin-top:4px"><div><h2>Программы</h2></div><button class="pill" data-a="prog" data-i="-1">' + ic('plus') + '</button></div>' +
-    ps.map(([p, i]) => '<button class="ss" data-a="prog" data-i="' + i + '">' + DUMB + '<span class="se">' + esc(p.season) + '<small>' + esc(p.cat) + ' · сделано ' + p.log.length + '</small></span><span class="st">' + esc(p.title) + '</span><span class="sd">' + esc(p.desc) + '</span></button>').join('') +
-    (ps.length ? '' : '<p class="empty">В этой категории пока нет программ.</p>');
+  const st = mtS(), wk = mtWeek(), r = rec(today()) || {}, dS = (r.wk || []).includes('mt:S'), dF = (r.wk || []).includes('mt:F'), sg = mtSugg();
+  const pct = mtSum() / mtTot();
+  const head = '<div class="card"><div class="lbl">Мастер тела · только свой вес</div><div class="row" style="justify-content:space-between;align-items:flex-end;margin:6px 0 10px"><b style="font:600 26px Oswald,sans-serif">' + mtRank() + '</b><span class="sub">' + mtSum() + ' из ' + mtTot() + ' ступеней</span></div><div class="gb"><i style="width:' + pct * 100 + '%"></i></div>' +
+    '<div class="tiles" style="margin-top:12px"><div class="tile"><b>' + wk.s + '/3</b><span>силовых за 7 дн</span></div><div class="tile"><b>' + wk.f + '/3</b><span>растяжек за 7 дн</span></div><div class="tile"><b>' + st.hist.length + '</b><span>ступеней взято</span></div></div></div>';
+  const test = st.tested ? '' : '<button class="card mtc" data-a="mt-test" style="width:100%;text-align:left;border-color:var(--teal)"><b>Входной тест · 3 минуты</b><div class="sub">Ответь, что умеешь сейчас, — приложение поставит тебя на нужную ступень в каждой лестнице.</div></button>';
+  const ses = (k, t, d, done) => '<button class="mts' + (sg === k && !done ? ' on' : '') + (done ? ' dn' : '') + '" data-a="mt-sess" data-k="' + k + '"><span class="lbl">' + (done ? '✓ сделано сегодня' : sg === k ? 'рекомендую сегодня' : '&nbsp;') + '</span><b>' + t + '</b><span class="sub">' + d + '</span></button>';
+  const day = '<div class="sh" style="margin-top:4px"><div><div class="lbl">Тренировка дня</div><h2>Собрана из твоих ступеней</h2></div></div><div class="mtg">' + ses('S', 'Сила и элементы', '≈ 50 мин · ' + mtSession('S').length + ' упражнений', dS) + ses('F', 'Гибкость', '≈ 20 мин · 5 зон', dF) + '</div>';
+  const lad = '<div class="sh"><div><div class="lbl">Лестницы</div><h2>Где ты сейчас</h2></div></div><div class="chips">' + MTB.map(([b, t]) => '<button class="pill' + (b === mtBr ? ' on' : '') + '" data-a="mt-br" data-b="' + b + '">' + t + '</button>').join('') + '</div>' +
+    MT.filter((l) => l.b === mtBr).map((l) => { const v = mtLv(l.id), n = l.steps.length, op = mtOpen(l.id), dn = v >= n; return '<button class="card mtl' + (op ? '' : ' lk') + '" data-a="mt-l" data-l="' + l.id + '"><div class="row" style="justify-content:space-between"><b>' + esc(l.t) + '</b><span class="sub">' + (dn ? 'пройдено' : (v + 1) + ' из ' + n) + '</span></div><div class="sub" style="margin:2px 0 8px">' + (op ? (dn ? 'Вершина взята: ' + esc(l.steps[n - 1].ru) : 'Сейчас: ' + esc(l.steps[v].ru) + ' · норматив ' + esc(l.steps[v].n)) : MTLOCK[l.id]) + '</div><div class="dots">' + l.steps.map((s, i) => '<i class="' + (i < v ? 'y' : i === v && op ? 'c' : '') + '"></i>').join('') + '</div></button>'; }).join('');
+  return top('Тренировки') + head + test + day + lad + '<p class="note">Прогрессии по r/bodyweightfitness, «Overcoming Gravity» (Steven Low) и комплексам гибкости. У каждого упражнения — ссылка на видео техники.</p>';
+}
+function mtStepUp(id) {
+  const st = mtS(), l = mtL(id), v = mtLv(id); if (v >= l.steps.length) return;
+  st.lv[id] = v + 1; st.hist.push({ d: today(), l: id, s: v }); saveCfg();
+  const nx = l.steps[v + 1];
+  sheet('', '<div class="cel">' + ic('trophy') + '<b>' + esc(l.steps[v].ru) + '</b><span>Ступень взята</span><p class="sub">' + (nx ? 'Следующая: ' + esc(nx.ru) + ' · норматив ' + esc(nx.n) : 'Лестница «' + esc(l.t) + '» пройдена до вершины.') + '</p></div>');
+  document.querySelector('#sh .btns').innerHTML = '<button type="button" class="bt" data-a="close">Дальше</button>';
+}
+function mtLadder(id) {
+  const l = mtL(id), v = mtLv(id), op = mtOpen(id);
+  sheet(l.t, '<p class="sub" style="margin:0 0 6px">' + esc(l.cue) + '</p><p class="sub" style="margin:0 0 12px;font-size:12px">' + MTK[l.k] + ' Взял норматив — переходи на следующую ступень.</p>' + (op ? '' : '<div class="fc bad">' + MTLOCK[id] + '</div>') +
+    l.steps.map((s, i) => '<div class="gl mst' + (i < v ? ' y' : i === v ? ' c' : '') + '"><span style="flex:1;min-width:0"><b>' + (i + 1) + '. ' + esc(s.ru) + '</b><span class="sub" style="display:block;font-size:12px">Норматив: ' + esc(s.n) + ' · <a href="' + mtYT(s.en) + '" target="_blank" rel="noopener">техника на видео</a></span></span><span>' + (i < v ? '✓' : i === v ? 'сейчас' : '') + '</span></div>').join('') +
+    (op && v < l.steps.length ? '<button type="button" class="bt" id="mtup" style="width:100%;margin-top:12px">Норматив «' + esc(l.steps[v].n) + '» взят</button>' : '') +
+    (v > 0 ? '<button type="button" class="lnk" id="mtdn" style="margin-top:10px;display:block">Слишком тяжело — шаг назад</button>' : ''));
+  const f = document.getElementById('sh'); f.querySelector('.btns [data-a=close]').textContent = 'Закрыть';
+  f.addEventListener('click', (e) => {
+    if (e.target.closest('#mtup')) mtStepUp(id);
+    if (e.target.closest('#mtdn')) { const st = mtS(); st.lv[id] = Math.max(0, v - 1); saveCfg(); mtLadder(id); }
+  });
+}
+function mtSess(k) {
+  const t = today(), ids = mtSession(k), r = rec(t) || {}, mx = new Set(r.mx || []), done = (r.wk || []).includes('mt:' + k);
+  const ex = (id) => { const l = mtL(id), v = Math.min(mtLv(id), l.steps.length - 1), s = l.steps[v], key = k + ':' + id, on = mx.has(key);
+    return '<div class="mte' + (on ? ' on' : '') + '"><button type="button" class="mtk" data-x="' + key + '" aria-label="Отметить">' + CHECK + '</button><div style="flex:1;min-width:0"><span class="lbl">' + esc(l.t) + (mtDone(id) ? ' · вершина' : '') + '</span><b>' + esc(s.ru) + '</b><span class="sub" style="display:block;font-size:12px">Цель ступени: ' + esc(s.n) + '. ' + MTK[l.k] + '</span><span style="display:flex;gap:12px;margin-top:6px;font-size:13px"><a href="' + mtYT(s.en) + '" target="_blank" rel="noopener">техника</a>' + (mtDone(id) ? '' : '<button type="button" class="lnk" data-up="' + id + '">норматив взят →</button>') + '</span></div></div>'; };
+  const warm = k === 'S' ? '<div class="fc">Разминка 5–10 мин: круги суставами, подтягивания лопатками, 10 приседаний, 10 лёгких отжиманий, вис 20 с.</div>' : '<div class="fc">Сначала разогрейся 3–5 мин: прыжки, приседания, круги тазом. Холодные мышцы не тяни.</div>';
+  const blocks = k === 'S' ? [['Навыки — в начале, пока свежий', ids.filter((id) => mtL(id).b === 'k')], ['Сила — парами: подход одного, потом другого', ids.filter((id) => mtL(id).b === 's' && id !== 'core')], ['Кор — в конце', ['core']]] : [['Гибкость', ids]];
+  sheet(k === 'S' ? 'Сила и элементы' : 'Гибкость', warm + blocks.map(([h, l]) => l.length ? '<div class="lbl" style="margin:14px 0 6px">' + h + '</div>' + l.map(ex).join('') : '').join('') +
+    '<button type="button" class="bt" id="mtfin" style="width:100%;margin-top:14px"' + (done ? ' disabled' : '') + '>' + (done ? '✓ Тренировка засчитана' : 'Тренировка выполнена') + '</button>');
+  const f = document.getElementById('sh'); f.querySelector('.btns [data-a=close]').textContent = 'Закрыть';
+  f.addEventListener('click', (e) => {
+    const x = e.target.closest('[data-x]');
+    if (x) { const key = x.dataset.x, row = x.closest('.mte'); row.classList.toggle('on'); setRec(t, (rr) => { rr.mx = rr.mx || []; rr.mx = rr.mx.includes(key) ? rr.mx.filter((z) => z !== key) : rr.mx.concat(key); }); }
+    const u = e.target.closest('[data-up]'); if (u) mtStepUp(u.dataset.up);
+    if (e.target.closest('#mtfin') && !done) {
+      const st = mtS(), autoIds = cfg.items.filter((z) => z.auto === 'workout').map((z) => z.id);
+      st.log.push({ d: t, k }); if (k === 'S') st.n = (st.n || 0) + 1; saveCfg();
+      setRec(t, (rr) => { rr.wk = rr.wk || []; if (!rr.wk.includes('mt:' + k)) rr.wk.push('mt:' + k); autoIds.forEach((id) => { if (!rr.done.includes(id)) rr.done.push(id); }); });
+      sheet('', '<div class="cel">' + ic('trophy') + '<b>' + (k === 'S' ? 'Сила и элементы' : 'Гибкость') + '</b><span>Тренировка засчитана</span><p class="sub">За 7 дней: сила ' + mtWeek().s + '/3, гибкость ' + mtWeek().f + '/3</p></div>');
+      document.querySelector('#sh .btns').innerHTML = '<button type="button" class="bt" data-a="close">Дальше</button>';
+    }
+  });
+}
+const MTQ = [
+  ['push', 'Сколько классических отжиманий сделаешь подряд?', [['0', 1], ['1–4', 2], ['5–11', 3], ['12–19', 4], ['20+', 5]]],
+  ['pull', 'Сколько подтягиваний подряд?', [['вис тяжело', 0], ['0, вишу 30 с', 1], ['1–3', 2], ['4–7', 3], ['8–11', 4], ['12+', 5]]],
+  ['dip', 'Отжимания на брусьях?', [['не держу упор', 0], ['держу упор, 0 раз', 1], ['1–7', 2], ['8–14', 3], ['15+', 5]]],
+  ['legs', 'Ноги?', [['20 приседаний тяжело', 0], ['20 приседаний легко', 1], ['болгарский 10 легко', 3], ['пистолетик с опорой', 4], ['пистолетик чисто', 6]]],
+  ['core', 'Кор?', [['планка меньше 45 с', 0], ['планка 45 с+', 1], ['колени к груди в висе ×10', 4], ['прямые ноги в висе ×10', 5], ['ноги к перекладине ×8', 6]]],
+  ['hs', 'Стойка на руках?', [['никогда не стоял', 0], ['пайк-упор держу', 1], ['у стены 30 с', 2], ['у стены лицом 45 с', 3], ['свободно 10 с', 5]]],
+  ['pike', 'Наклон вперёд на прямых ногах — куда достаёшь?', [['до колен', 0], ['до голеней', 1], ['до пальцев', 2], ['ладони на стопы', 3], ['ладони на пол', 4]]],
+  ['fsplit', 'Продольный шпагат — сколько ладоней до пола?', [['больше 3', 0], ['3', 1], ['2', 2], ['1', 3], ['сажусь', 4]]],
+  ['msplit', 'Поперечный шпагат?', [['ладони на полу с трудом', 0], ['предплечья на полу', 1], ['2 ладони', 2], ['1 ладонь', 3], ['сажусь', 4]]]
+];
+function mtTest() {
+  sheet('Входной тест', '<p class="sub" style="margin:0 0 12px">Отвечай честно, по чистой технике. Остальные лестницы начнутся с первой ступени, их можно сдвинуть вручную.</p>' +
+    MTQ.map(([id, q, opts]) => '<label class="fld">' + q + '<select name="q_' + id + '">' + opts.map(([t, v]) => '<option value="' + v + '"' + (v === mtLv(id) ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>').join(''), (f) => {
+    const st = mtS();
+    MTQ.forEach(([id]) => { st.lv[id] = +f['q_' + id].value; });
+    if (st.lv.pull >= 3) st.lv.row = Math.max(st.lv.row || 0, 2);
+    if (st.lv.pull >= 4) st.lv.hinge = Math.max(st.lv.hinge || 0, 1);
+    if (st.lv.core >= 4) st.lv.lsit = Math.max(st.lv.lsit || 0, 1);
+    st.tested = true; saveCfg();
+  });
 }
 
 function rSt() {
@@ -619,7 +768,7 @@ function rSt() {
     '<div class="tile"><b>' + ws.cur + '</b><span>побед подряд</span></div><div class="tile"><b>' + ws.best + '</b><span>лучшая серия</span></div><div class="tile"><b>' + fb + '</b><span>возвратов из фокуса</span></div></div></div>' +
     (goals().length ? '<div class="card"><div class="lbl" style="margin-bottom:6px">Цели · ' + MN[m - 1].toLowerCase() + '</div>' + goals().map((g, i) => {
       if (g.done) return g.done.startsWith(statYM) ? '<button class="gl" style="width:100%" data-a="bank"><span>' + esc(g.title) + '</span><b style="color:var(--teal)">✓ в банке</b></button>' : '';
-      if (!isMeas(g)) { const rows = gInv(g, statYM).filter((r) => r.cnt || r.tr); return '<button class="gl" style="width:100%" data-a="goal" data-i="' + i + '"><span>' + esc(g.title) + '</span><b style="color:' + (rows.length ? 'var(--teal)' : 'var(--mut)') + ';text-align:right">' + esc(rows.length ? rows.map((r) => r.s.title + ' +' + invTxt(r)).join(' · ') : 'без вклада') + '</b></button>'; }
+      if (!isMeas(g)) { const rows = gInv(g, statYM).filter((r) => r.cnt || r.tr || r.mtc); return '<button class="gl" style="width:100%" data-a="goal" data-i="' + i + '"><span>' + esc(g.title) + '</span><b style="color:' + (rows.length ? 'var(--teal)' : 'var(--mut)') + ';text-align:right">' + esc(rows.length ? rows.map((r) => r.s.title + ' +' + invTxt(r)).join(' · ') : 'без вклада') + '</b></button>'; }
       const l = gLog(g), mon = l.filter((e) => e.d.startsWith(statYM)), before = l.filter((e) => e.d < statYM + '-01');
       const base = before.length ? before[before.length - 1].v : mon[0]?.v, end = mon.length ? mon[mon.length - 1].v : null;
       let t = 'нет замеров', col = 'var(--mut)';
@@ -702,26 +851,6 @@ function editCourse(i) {
     if (e.target.closest('#addm')) { const v = document.getElementById('nm').value.trim(); if (v) { c.mods.push({ id: uid(), t: v, done: false }); saveCfg(); editCourse(i); } }
   });
 }
-function editProg(i) {
-  const isNew = i < 0, p = isNew ? { cat: 'Дом', season: 'СЕЗОН ' + (cfg.programs.length + 1), title: '', desc: '', workouts: [], log: [] } : cfg.programs[i];
-  const t = today(), wkT = rec(t)?.wk || [];
-  const txt = p.workouts.map((w) => w.t + '\n' + w.ex).join('\n\n');
-  const list = isNew ? '' : p.workouts.map((w, j) => { const k = p.id + ':' + j, dn = wkT.includes(k); return '<div class="card" style="padding:14px"><b>' + esc(w.t) + '</b><div class="sub" style="white-space:pre-line;margin:6px 0 10px">' + esc(w.ex) + '</div><button type="button" class="pill' + (dn ? ' on' : '') + '" data-w="' + j + '">' + (dn ? 'Сделано сегодня' : 'Отметить сегодня') + '</button></div>'; }).join('');
-  sheet(isNew ? 'Новая программа' : p.season + ' · ' + p.title, list + '<details' + (isNew ? ' open' : '') + '><summary class="lnk">Изменить программу</summary><div style="margin-top:10px">' + fld('Категория', 'cat', p.cat) + fld('Сезон', 'season', p.season) + fld('Название', 'title', p.title) + fld('Описание', 'desc', p.desc) + fld('Тренировки: первая строка — название, дальше упражнения; тренировки разделяй пустой строкой', 'wk', txt, 'area') + '</div></details>', (f) => {
-    if (!f.title.value.trim()) return false;
-    const ws = f.wk.value.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean).map((b) => { const ls = b.split('\n'); return wk(ls[0].trim(), ls.slice(1).join('\n').trim()); });
-    Object.assign(p, { cat: f.cat.value.trim() || 'Дом', season: f.season.value.trim(), title: f.title.value.trim(), desc: f.desc.value.trim(), workouts: ws });
-    if (isNew) cfg.programs.push(Object.assign({ id: uid() }, p)); saveCfg();
-  }, isNew ? null : () => { cfg.programs.splice(i, 1); saveCfg(); });
-  document.getElementById('sh').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-w]'); if (!b) return;
-    const k = p.id + ':' + b.dataset.w, autoIds = cfg.items.filter((x) => x.auto === 'workout').map((x) => x.id);
-    let on = false;
-    setRec(t, (r) => { r.wk = r.wk || []; if (r.wk.includes(k)) r.wk = r.wk.filter((z) => z !== k); else { r.wk.push(k); on = true; autoIds.forEach((id) => { if (!r.done.includes(id)) r.done.push(id); }); } });
-    if (on) p.log.push(t); else { const at = p.log.lastIndexOf(t); if (at >= 0) p.log.splice(at, 1); }
-    saveCfg(); editProg(i);
-  });
-}
 function editCh(isNew) {
   const c = isNew ? { title: '', desc: '', start: today(), days: 30, list: [] } : cfg.ch;
   sheet(isNew ? 'Новый вызов' : 'Вызов', (isNew ? '<p class="sub" style="margin:0 0 12px">Текущий вызов уйдёт в «Прошлые вызовы» со своим результатом.</p>' : '') + fld('Название', 'title', c.title) + fld('Зачем', 'desc', c.desc) + '<label class="fld">Ради цели<select name="goal">' + goalOpts(c.goalId) + '</select></label>' + fld('Старт', 'start', c.start, 'date') + fld('Дней', 'days', c.days, 'number') + fld('Действия на каждый день — по одному в строке', 'list', c.list.map((x) => x.t).join('\n'), 'area'), (f) => {
@@ -763,14 +892,16 @@ document.addEventListener('click', (e) => {
   else if (a === 'bank') openBank();
   else if (a === 'app') openApp(+b.dataset.i);
   else if (a === 'appclose') { layer.innerHTML = ''; layer.dataset.k = ''; tab = 'academy'; history.replaceState(null, '', '#academy'); render(); autoSync(); }
-  else if (a === 'prog') editProg(+b.dataset.i);
-  else if (a === 'cat') { trCat = b.dataset.c; render(); }
+  else if (a === 'mt-sess') mtSess(b.dataset.k);
+  else if (a === 'mt-l') mtLadder(b.dataset.l);
+  else if (a === 'mt-test') mtTest();
+  else if (a === 'mt-br') { mtBr = b.dataset.b; render(); }
   else if (a === 'mon') { const [y, m] = statYM.split('-').map(Number); const d = new Date(y, m - 1 + +b.dataset.n, 1); statYM = d.getFullYear() + '-' + pad(d.getMonth() + 1); loadMonth(statYM); render(); }
   else if (a === 'settings') settings();
   else if (a === 'fback' || a === 'fpause') { setRec(today(), (r) => { if (a === 'fback') r.fb = (r.fb || 0) + 1; else r.fp = (r.fp || 0) + 1; }); tab = 'day'; sel = today(); history.replaceState(null, '', '#day'); layer.innerHTML = ''; layer.dataset.k = ''; render(); }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && layer.dataset.k === 'sheet') closeSheet(); });
-const VER = '15';
+const VER = '16';
 const checkVer = () => {
   if (!/github\.io$/.test(location.hostname)) return;
   fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
