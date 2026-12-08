@@ -313,15 +313,19 @@ const invU = (x) => sU(subOf(x));
 const invN = (x) => { const z = subOf(x); return z && num(z.n) != null ? num(z.n) : 1; };
 const invAsk = (x) => { const z = subOf(x); return !!(z && z.ask); };
 const sptHours = (d) => { try { const t = JSON.parse(localStorage.getItem('spt-time2') || 'null'); const v = t && t.days && t.days[d]; const sec = typeof v === 'number' ? v : (v && typeof v === 'object' ? Object.values(v).reduce((a, b) => a + (+b || 0), 0) : 0); return Math.round(sec / 360) / 10; } catch (e) { return 0; } };
+const sptSecDays = () => { const o = {}; try { const t = JSON.parse(localStorage.getItem('spt-time2') || 'null'); if (t && t.days) for (const d in t.days) { const v = t.days[d]; o[d] = typeof v === 'number' ? v : (v && typeof v === 'object' ? Object.values(v).reduce((a, b) => a + (+b || 0), 0) : 0); } } catch (e) {} return o; };
+const sptU = (u) => u === 'мин' ? 60 : 3600;
 const gInv = (g, ym) => {
-  const rows = subs(g).map((z) => ({ s: z, u: sU(z), cnt: 0, sum: 0, items: cfg.items.filter((x) => x.goalId === g.id && x.subId === z.id) }));
+  const rows = subs(g).map((z) => ({ s: z, u: sU(z), cnt: 0, sum: 0, tr: 0, items: cfg.items.filter((x) => x.goalId === g.id && x.subId === z.id) }));
   const by = new Map(rows.map((r) => [r.s.id, r])), im = new Map(cfg.items.filter((x) => x.goalId === g.id && x.subId).map((x) => [x.id, x]));
   for (const m in months) { if (ym && m !== ym) continue; for (const d in months[m]) { const rc = months[m][d]; (rc.done || []).forEach((id) => {
     const x = im.get(id), row = x && by.get(x.subId); if (!row) return;
     let a = rc.amt && rc.amt[id] != null ? rc.amt[id] : null;
-    if (a == null && x.auto === 'spt' && row.u === 'ч') a = sptHours(d) || null;
+    if (a == null && x.auto === 'spt') { if (row.s.spt) return; if (row.u === 'ч') a = sptHours(d) || null; }
     row.cnt++; row.sum += a != null ? a : invN(x);
   }); } }
+  const tr = rows.filter((r) => r.s.spt);
+  if (tr.length) { const days = sptSecDays(); let sec = 0; for (const d in days) if (!ym || d.startsWith(ym)) sec += days[d]; tr.forEach((r) => { r.tr = Math.round(sec / sptU(r.u) * 10) / 10; r.sum += r.tr; }); }
   return rows;
 };
 const rowVal = (r) => r.u === 'раз' ? r.cnt : r.sum;
@@ -347,7 +351,7 @@ const gShort = (g) => fmt(g.target) + ' ' + g.unit + ' · ' + g.title;
 function goalStrip() {
   return '<div class="sh" style="margin-top:6px"><div><div class="lbl">Ради чего</div><h2>Цели</h2></div></div><div class="gs">' + goals().map((g, i) => {
     const c = gCur(g), p = gPct(g);
-    return '<button class="gc" data-a="goal" data-i="' + i + '"><span class="gt">' + esc(g.title) + '</span><span class="gv">' + '<b>' + (c == null ? '—' : fmt(c)) + '</b> → ' + fmt(g.target) + ' ' + esc(g.unit) + '</span><span class="gb"><i style="width:' + (p * 100) + '%"></i></span><span class="gm">' + (c == null ? 'нажми и внеси первый замер' : Math.round(p * 100) + '%') + (g.deadline ? ' · до ' + dlong(g.deadline) + ', ' + Math.max(0, daysTo(g.deadline)) + ' дн' : '') + '</span>' + (() => { const rows = gInv(g).filter((r) => r.cnt); return rows.length ? '<span class="gi">' + esc(rows.slice(0, 3).map((r) => r.s.title + ' ' + invTxt(r)).join(' · ')) + '</span>' : ''; })() + '</button>';
+    return '<button class="gc" data-a="goal" data-i="' + i + '"><span class="gt">' + esc(g.title) + '</span><span class="gv">' + '<b>' + (c == null ? '—' : fmt(c)) + '</b> → ' + fmt(g.target) + ' ' + esc(g.unit) + '</span><span class="gb"><i style="width:' + (p * 100) + '%"></i></span><span class="gm">' + (c == null ? 'нажми и внеси первый замер' : Math.round(p * 100) + '%') + (g.deadline ? ' · до ' + dlong(g.deadline) + ', ' + Math.max(0, daysTo(g.deadline)) + ' дн' : '') + '</span>' + (() => { const rows = gInv(g).filter((r) => r.cnt || r.tr); return rows.length ? '<span class="gi">' + esc(rows.slice(0, 3).map((r) => r.s.title + ' ' + invTxt(r)).join(' · ')) + '</span>' : ''; })() + '</button>';
   }).join('') + '<button class="gc add" data-a="goal" data-i="-1">' + ic('plus') + 'Цель</button></div>';
 }
 function editGoal(i) {
@@ -364,7 +368,7 @@ function editGoal(i) {
     '<div class="gb" style="margin:0 0 12px"><i style="width:' + gPct(g) * 100 + '%"></i></div><div class="fc ' + fc.cls + '">' + esc(fc.t) + '</div>' +
     '<div class="add" style="margin-top:0"><input id="gv" inputmode="decimal" placeholder="Новый замер, ' + esc(g.unit) + '"><input id="gd" type="date" value="' + today() + '" style="flex:0 0 150px"><button type="button" class="pill on" id="gadd">' + ic('plus') + '</button></div>' +
     '<div class="lbl" style="margin:14px 0 4px">Подцели — что ведёт к ней</div>' +
-    iv.map((r, si) => { const m = ivm.get(r.s.id), tg = num(r.s.target), v = rowVal(r); return '<button type="button" class="gl sbg" data-sub="' + si + '"><span style="flex:1;min-width:0">' + esc(r.s.title) + '<span class="sub" style="display:block;font-size:12px">' + (r.items.length ? esc(r.items.map((x) => x.title).join(', ')) : 'нет привязанных дел') + ' · в этом месяце ' + (m && m.cnt ? '+' + esc(invTxt(m)) : '—') + '</span>' + (tg ? '<span class="gb" style="display:block;margin-top:6px"><i style="width:' + Math.min(100, v / tg * 100) + '%"></i></span>' : '') + '</span><b style="font-variant-numeric:tabular-nums;white-space:nowrap">' + esc(invTxt(r)) + (tg ? ' / ' + fmt(tg) : '') + '</b></button>'; }).join('') +
+    iv.map((r, si) => { const m = ivm.get(r.s.id), tg = num(r.s.target), v = rowVal(r); return '<button type="button" class="gl sbg" data-sub="' + si + '"><span style="flex:1;min-width:0">' + esc(r.s.title) + '<span class="sub" style="display:block;font-size:12px">' + (r.items.length || r.s.spt ? esc(r.items.map((x) => x.title).concat(r.s.spt ? ['тренажёр ' + fmt(r.tr) + ' ' + r.u] : []).join(', ')) : 'нет привязанных дел') + ' · в этом месяце ' + (m && (m.cnt || m.tr) ? '+' + esc(invTxt(m)) : '—') + '</span>' + (tg ? '<span class="gb" style="display:block;margin-top:6px"><i style="width:' + Math.min(100, v / tg * 100) + '%"></i></span>' : '') + '</span><b style="font-variant-numeric:tabular-nums;white-space:nowrap">' + esc(invTxt(r)) + (tg ? ' / ' + fmt(tg) : '') + '</b></button>'; }).join('') +
     (iv.length ? '' : '<p class="empty">Подцелей пока нет. Добавь то, что ведёт к цели, — потом в «Сегодня» привяжи к подцели дело, и каждая отметка пойдёт в её счётчик.</p>') +
     '<button type="button" class="lnk" id="subadd" style="margin:8px 0 2px">+ Подцель</button>' +
     (cfg.ch.goalId === g.id ? '<div class="gl"><span>Вызов: ' + esc(cfg.ch.title) + '</span><span class="sub">месяц</span></div>' : '') +
@@ -387,9 +391,11 @@ function editSub(gi, si) {
     '<div class="fld">В чём считать вклад<div class="chips" style="margin:6px 0 8px">' + ['раз', 'ч', '$', 'CLP'].map((u) => '<button type="button" class="pill" data-u="' + u + '">' + u + '</button>').join('') + '</div><input name="u" value="' + esc(sU(z)) + '" placeholder="раз, ч, $, страниц…" aria-label="Единица"></div>' +
     fld('Сколько за одну отметку', 'n', String(num(z.n) ?? 1).replace('.', ','), 'dec') +
     '<label class="cbx"><input type="checkbox" name="ask"' + (z.ask ? ' checked' : '') + '> Спрашивать «сколько?» при отметке</label>' +
+    '<label class="cbx"><input type="checkbox" name="spt"' + (z.spt ? ' checked' : '') + '> Сам добавлять время из тренажёра «Испанский по плейлистам»</label>' +
     fld('Планка подцели (необязательно)', 'target', z.target ?? '', 'dec'), (f) => {
-    const v = { title: f.title.value.trim(), u: f.u.value.trim() || 'раз', n: num(f.n.value) ?? 1, ask: f.ask.checked, target: num(f.target.value) };
+    const v = { title: f.title.value.trim(), u: f.u.value.trim() || 'раз', n: num(f.n.value) ?? 1, ask: f.ask.checked, target: num(f.target.value), spt: f.spt.checked };
     if (!v.title) { f.title.focus(); return false; }
+    if (v.spt && v.u !== 'ч' && v.u !== 'мин') v.u = 'ч';
     if (isNew) subs(g).push(Object.assign({ id: uid() }, v)); else Object.assign(z, v);
     saveCfg(); editGoal(gi); return false;
   }, isNew ? null : () => { g.subs.splice(si, 1); cfg.items.forEach((x) => { if (x.subId === z.id) { x.subId = ''; x.goalId = ''; } }); saveCfg(); });
@@ -523,6 +529,7 @@ function autoSync() {
 function migrate() {
   cfg.mig = cfg.mig || [];
   if (!cfg.mig.includes('sub1')) { cfg.mig.push('sub1'); cfg.items.forEach((x) => { const g = gById(x.goalId); if (!g) return; if (!x.subId) { const z = { id: uid(), title: x.title, u: (x.inv && x.inv.u || 'раз').trim() || 'раз', n: x.inv && num(x.inv.n) != null ? num(x.inv.n) : 1, ask: !!(x.inv && x.inv.ask), target: null }; subs(g).push(z); x.subId = z.id; } delete x.inv; }); saveCfg(); }
+  if (!cfg.mig.includes('spt2')) { cfg.mig.push('spt2'); let z0 = null; goals().forEach((g) => subs(g).forEach((z) => { if (!z0 && sU(z) === 'ч' && /испан|spanish|español/i.test(z.title)) z0 = z; })); if (z0) { z0.spt = true; saveCfg(); } }
   if (!cfg.mig.includes('inv2')) { cfg.mig.push('inv2'); if (!cfg.mig.includes('cnt1')) { cfg.mig.push('cnt1'); const g1 = goals().find((z) => z.id === 'g1'); if (g1 && g1.cnt == null) g1.cnt = 'тренировок'; } goals().forEach((g) => { if (g.cnt) cfg.items.forEach((x) => { if (x.goalId === g.id && !(x.inv && x.inv.u)) x.inv = Object.assign({ n: 1 }, x.inv, { u: g.cnt }); }); }); saveCfg(); }
   if (!cfg.mig.includes('cnt1')) { cfg.mig.push('cnt1'); const g = goals().find((z) => z.id === 'g1'); if (g && g.cnt == null) g.cnt = 'тренировок'; saveCfg(); }
   if (cfg.mig.includes('spt1')) return;
@@ -714,7 +721,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'fback' || a === 'fpause') { setRec(today(), (r) => { if (a === 'fback') r.fb = (r.fb || 0) + 1; else r.fp = (r.fp || 0) + 1; }); tab = 'day'; sel = today(); history.replaceState(null, '', '#day'); layer.innerHTML = ''; layer.dataset.k = ''; render(); }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && layer.dataset.k === 'sheet') closeSheet(); });
-const VER = '12';
+const VER = '13';
 const checkVer = () => {
   if (!/github\.io$/.test(location.hostname)) return;
   fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
