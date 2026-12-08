@@ -347,32 +347,43 @@ const gForecast = (g) => {
 };
 const goalOpts = (sel) => '<option value="">— без цели —</option>' + goals().map((g) => '<option value="' + esc(g.id) + '"' + (g.id === sel ? ' selected' : '') + '>' + esc(g.title) + ' · ' + fmt(g.target) + ' ' + esc(g.unit) + '</option>').join('');
 const subOpts = (gid, sid) => '<option value="">— без цели —</option>' + goals().map((g) => '<optgroup label="' + esc(gShort(g)) + '">' + subs(g).map((z) => '<option value="' + esc(g.id + '|' + z.id) + '"' + (g.id === gid && z.id === sid ? ' selected' : '') + '>' + esc(z.title) + ' · ' + esc(sU(z)) + '</option>').join('') + '<option value="' + esc(g.id) + '|+">+ новая подцель…</option></optgroup>').join('');
-const gShort = (g) => fmt(g.target) + ' ' + g.unit + ' · ' + g.title;
+const gShort = (g) => (g.target != null ? fmt(g.target) + ' ' + g.unit + ' · ' : '') + g.title;
+const isMeas = (g) => g.kind === 'measure';
+const gSubPct = (g) => { const r = gInv(g).filter((x) => num(x.s.target)); return r.length ? r.reduce((a, x) => a + Math.min(1, rowVal(x) / num(x.s.target)), 0) / r.length : null; };
+const gDl = (g) => g.deadline ? 'до ' + dlong(g.deadline) + ', ' + Math.max(0, daysTo(g.deadline)) + ' дн' : '';
 function goalStrip() {
   return '<div class="sh" style="margin-top:6px"><div><div class="lbl">Ради чего</div><h2>Цели</h2></div></div><div class="gs">' + goals().map((g, i) => {
-    const c = gCur(g), p = gPct(g);
-    return '<button class="gc" data-a="goal" data-i="' + i + '"><span class="gt">' + esc(g.title) + '</span><span class="gv">' + '<b>' + (c == null ? '—' : fmt(c)) + '</b> → ' + fmt(g.target) + ' ' + esc(g.unit) + '</span><span class="gb"><i style="width:' + (p * 100) + '%"></i></span><span class="gm">' + (c == null ? 'нажми и внеси первый замер' : Math.round(p * 100) + '%') + (g.deadline ? ' · до ' + dlong(g.deadline) + ', ' + Math.max(0, daysTo(g.deadline)) + ' дн' : '') + '</span>' + (() => { const rows = gInv(g).filter((r) => r.cnt || r.tr); return rows.length ? '<span class="gi">' + esc(rows.slice(0, 3).map((r) => r.s.title + ' ' + invTxt(r)).join(' · ')) + '</span>' : ''; })() + '</button>';
+    const m = isMeas(g), c = m ? gCur(g) : null, p = m ? gPct(g) : gSubPct(g), ns = subs(g).length;
+    const gv = m ? '<b>' + (c == null ? '—' : fmt(c)) + '</b> → ' + fmt(g.target) + ' ' + esc(g.unit) : (g.target != null ? '→ <b>' + fmt(g.target) + '</b> ' + esc(g.unit) : '<b>' + ns + '</b> ' + (ns === 1 ? 'подцель' : ns > 1 && ns < 5 ? 'подцели' : 'подцелей'));
+    const gm = m ? (c == null ? 'нажми и внеси первый замер' : Math.round(p * 100) + '%') : (p != null ? Math.round(p * 100) + '% по подцелям' : ns ? '' : 'нажми и добавь подцели');
+    return '<button class="gc" data-a="goal" data-i="' + i + '"><span class="gt">' + esc(g.title) + '</span><span class="gv">' + gv + '</span><span class="gb"><i style="width:' + ((p || 0) * 100) + '%"></i></span><span class="gm">' + [gm, gDl(g)].filter(Boolean).join(' · ') + '</span>' + (() => { const rows = gInv(g).filter((r) => r.cnt || r.tr); return rows.length ? '<span class="gi">' + esc(rows.slice(0, 3).map((r) => r.s.title + ' ' + invTxt(r)).join(' · ')) + '</span>' : ''; })() + '</button>';
   }).join('') + '<button class="gc add" data-a="goal" data-i="-1">' + ic('plus') + 'Цель</button></div>';
 }
 function editGoal(i) {
-  const isNew = i < 0, g = isNew ? { title: '', unit: '', target: null, start: null, deadline: '', log: [] } : goals()[i];
-  const form = fld('Что хочешь получить', 'title', g.title) + fld('Единица (кг, %, CLP, страниц…)', 'unit', g.unit) + fld('Финальное значение', 'target', g.target ?? '', 'dec') + fld('Стартовое значение (если пусто — первый замер)', 'start', g.start ?? '', 'dec') + fld('Срок', 'deadline', g.deadline, 'date') + '<label class="fld">Замеры<select name="src"><option value="">вношу вручную</option><option value="spt"' + (g.src === 'spt' ? ' selected' : '') + '>сами: пройдено уроков в «Испанском по плейлистам»</option></select></label>';
+  const isNew = i < 0, g = isNew ? { title: '', unit: '', target: null, start: null, deadline: '', log: [], kind: 'steps' } : goals()[i];
+  const form = '<label class="fld">Как следить за целью<select name="kind"><option value="steps">через подцели и дела — без замеров</option><option value="measure"' + (isMeas(g) ? ' selected' : '') + '>замерами: вес, объёмы, % жира — с прогнозом</option></select></label>' +
+    fld('Что хочешь получить', 'title', g.title) + fld('Единица (кг, $, CLP, уровень…)', 'unit', g.unit) + fld('Финальное значение', 'target', g.target ?? '', 'dec') +
+    '<div id="mfl"' + (isMeas(g) ? '' : ' style="display:none"') + '>' + fld('Стартовое значение (если пусто — первый замер)', 'start', g.start ?? '', 'dec') + '<label class="fld">Замеры<select name="src"><option value="">вношу вручную</option><option value="spt"' + (g.src === 'spt' ? ' selected' : '') + '>сами: пройдено уроков в «Испанском по плейлистам»</option></select></label></div>' +
+    fld('Срок', 'deadline', g.deadline, 'date');
   const save = (f) => {
-    const t = num(f.target.value); if (!f.title.value.trim() || t == null) { (f.title.value.trim() ? f.target : f.title).focus(); return false; }
-    Object.assign(g, { title: f.title.value.trim(), unit: f.unit.value.trim(), target: t, start: num(f.start.value), deadline: f.deadline.value, src: f.src.value });
+    const t = num(f.target.value), km = f.kind.value === 'measure'; if (!f.title.value.trim() || (km && t == null)) { (f.title.value.trim() ? f.target : f.title).focus(); return false; }
+    Object.assign(g, { kind: f.kind.value, title: f.title.value.trim(), unit: f.unit.value.trim(), target: t, start: num(f.start.value), deadline: f.deadline.value, src: km ? f.src.value : '' });
     if (isNew) goals().push(Object.assign({ id: uid() }, g)); saveCfg();
   };
-  if (isNew) { sheet('Новая цель', form, save); return; }
+  const kindSw = () => { const f = document.getElementById('sh'); f.kind.addEventListener('change', () => { document.getElementById('mfl').style.display = f.kind.value === 'measure' ? '' : 'none'; }); };
+  if (isNew) { sheet('Новая цель', form, save); kindSw(); return; }
   const l = gLog(g), fc = gForecast(g), linked = cfg.items.filter((x) => x.goalId === g.id), iv = gInv(g), ivm = new Map(gInv(g, today().slice(0, 7)).map((r) => [r.s.id, r]));
-  const body = '<div class="nums"><div><b>' + fmt(gStart(g)) + '</b><span>старт</span></div><div class="cur"><b>' + fmt(gCur(g)) + '</b><span>сейчас</span></div><div><b>' + fmt(g.target) + '</b><span>цель, ' + esc(g.unit) + '</span></div></div>' +
+  const sp = gSubPct(g), head = isMeas(g) ? '<div class="nums"><div><b>' + fmt(gStart(g)) + '</b><span>старт</span></div><div class="cur"><b>' + fmt(gCur(g)) + '</b><span>сейчас</span></div><div><b>' + fmt(g.target) + '</b><span>цель, ' + esc(g.unit) + '</span></div></div>' +
     '<div class="gb" style="margin:0 0 12px"><i style="width:' + gPct(g) * 100 + '%"></i></div><div class="fc ' + fc.cls + '">' + esc(fc.t) + '</div>' +
-    '<div class="add" style="margin-top:0"><input id="gv" inputmode="decimal" placeholder="Новый замер, ' + esc(g.unit) + '"><input id="gd" type="date" value="' + today() + '" style="flex:0 0 150px"><button type="button" class="pill on" id="gadd">' + ic('plus') + '</button></div>' +
+    '<div class="add" style="margin-top:0"><input id="gv" inputmode="decimal" placeholder="Новый замер, ' + esc(g.unit) + '"><input id="gd" type="date" value="' + today() + '" style="flex:0 0 150px"><button type="button" class="pill on" id="gadd">' + ic('plus') + '</button></div>'
+    : '<div class="fc">' + esc([g.target != null ? 'Цель: ' + fmt(g.target) + ' ' + g.unit : '', gDl(g), sp != null ? Math.round(sp * 100) + '% по подцелям с планкой' : ''].filter(Boolean).join(' · ') || 'Прогресс видно по подцелям ниже.') + '</div>' + (sp != null ? '<div class="gb" style="margin:0 0 12px"><i style="width:' + sp * 100 + '%"></i></div>' : '');
+  const body = head +
     '<div class="lbl" style="margin:14px 0 4px">Подцели — что ведёт к ней</div>' +
     iv.map((r, si) => { const m = ivm.get(r.s.id), tg = num(r.s.target), v = rowVal(r); return '<button type="button" class="gl sbg" data-sub="' + si + '"><span style="flex:1;min-width:0">' + esc(r.s.title) + '<span class="sub" style="display:block;font-size:12px">' + (r.items.length || r.s.spt ? esc(r.items.map((x) => x.title).concat(r.s.spt ? ['тренажёр ' + fmt(r.tr) + ' ' + r.u] : []).join(', ')) : 'нет привязанных дел') + ' · в этом месяце ' + (m && (m.cnt || m.tr) ? '+' + esc(invTxt(m)) : '—') + '</span>' + (tg ? '<span class="gb" style="display:block;margin-top:6px"><i style="width:' + Math.min(100, v / tg * 100) + '%"></i></span>' : '') + '</span><b style="font-variant-numeric:tabular-nums;white-space:nowrap">' + esc(invTxt(r)) + (tg ? ' / ' + fmt(tg) : '') + '</b></button>'; }).join('') +
     (iv.length ? '' : '<p class="empty">Подцелей пока нет. Добавь то, что ведёт к цели, — потом в «Сегодня» привяжи к подцели дело, и каждая отметка пойдёт в её счётчик.</p>') +
     '<button type="button" class="lnk" id="subadd" style="margin:8px 0 2px">+ Подцель</button>' +
     (cfg.ch.goalId === g.id ? '<div class="gl"><span>Вызов: ' + esc(cfg.ch.title) + '</span><span class="sub">месяц</span></div>' : '') +
-    '<div class="lbl" style="margin:14px 0 4px">Замеры</div>' + (l.length ? l.slice().reverse().map((e) => '<div class="gl"><span>' + dlong(e.d) + '</span><span>' + fmt(e.v) + ' ' + esc(g.unit) + ' <button type="button" class="x" data-gx="' + e.d + '" aria-label="Удалить замер" style="color:var(--mut);width:28px">✕</button></span></div>').join('') : '<p class="empty">Замеров ещё нет.</p>') +
+    (!isMeas(g) ? '' : '<div class="lbl" style="margin:14px 0 4px">Замеры</div>' + (l.length ? l.slice().reverse().map((e) => '<div class="gl"><span>' + dlong(e.d) + '</span><span>' + fmt(e.v) + ' ' + esc(g.unit) + ' <button type="button" class="x" data-gx="' + e.d + '" aria-label="Удалить замер" style="color:var(--mut);width:28px">✕</button></span></div>').join('') : '<p class="empty">Замеров ещё нет.</p>')) +
     '<details style="margin-top:14px"><summary class="lnk">Изменить цель</summary><div style="margin-top:10px">' + form + '</div></details>';
   sheet(g.title, body, save, () => { cfg.goals.splice(i, 1); cfg.items.forEach((x) => { if (x.goalId === g.id) x.goalId = ''; }); if (cfg.ch.goalId === g.id) cfg.ch.goalId = ''; saveCfg(); });
   const f = document.getElementById('sh');
@@ -382,7 +393,8 @@ function editGoal(i) {
     const sb = e.target.closest('[data-sub]'); if (sb) editSub(i, +sb.dataset.sub);
     if (e.target.closest('#subadd')) editSub(i, -1);
   });
-  document.getElementById('gv').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('gadd').click(); } });
+  kindSw();
+  if (document.getElementById('gv')) document.getElementById('gv').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('gadd').click(); } });
 }
 
 function editSub(gi, si) {
@@ -528,6 +540,7 @@ function autoSync() {
 }
 function migrate() {
   cfg.mig = cfg.mig || [];
+  if (!cfg.mig.includes('kind1')) { cfg.mig.push('kind1'); goals().forEach((g) => { if (!g.kind) g.kind = (g.src === 'spt' || /кг|kg|lb|%|см|cm/i.test(g.unit || '') || /масс|вес|жир|талия/i.test(g.title || '')) ? 'measure' : 'steps'; }); saveCfg(); }
   if (!cfg.mig.includes('sub1')) { cfg.mig.push('sub1'); cfg.items.forEach((x) => { const g = gById(x.goalId); if (!g) return; if (!x.subId) { const z = { id: uid(), title: x.title, u: (x.inv && x.inv.u || 'раз').trim() || 'раз', n: x.inv && num(x.inv.n) != null ? num(x.inv.n) : 1, ask: !!(x.inv && x.inv.ask), target: null }; subs(g).push(z); x.subId = z.id; } delete x.inv; }); saveCfg(); }
   if (!cfg.mig.includes('spt2')) { cfg.mig.push('spt2'); let z0 = null; goals().forEach((g) => subs(g).forEach((z) => { if (!z0 && sU(z) === 'ч' && /испан|spanish|español/i.test(z.title)) z0 = z; })); if (z0) { z0.spt = true; saveCfg(); } }
   if (!cfg.mig.includes('inv2')) { cfg.mig.push('inv2'); if (!cfg.mig.includes('cnt1')) { cfg.mig.push('cnt1'); const g1 = goals().find((z) => z.id === 'g1'); if (g1 && g1.cnt == null) g1.cnt = 'тренировок'; } goals().forEach((g) => { if (g.cnt) cfg.items.forEach((x) => { if (x.goalId === g.id && !(x.inv && x.inv.u)) x.inv = Object.assign({ n: 1 }, x.inv, { u: g.cnt }); }); }); saveCfg(); }
@@ -572,6 +585,7 @@ function rSt() {
     '<div class="card"><div class="lbl" style="margin-bottom:10px">Статистика · этот месяц</div><div class="tiles"><div class="tile"><b style="color:var(--teal)">' + w + '</b><span>побед</span></div><div class="tile"><b style="color:var(--red)">' + l + '</b><span>поражений</span></div><div class="tile"><b>' + rate + '</b><span>win rate</span></div>' +
     '<div class="tile"><b>' + ws.cur + '</b><span>побед подряд</span></div><div class="tile"><b>' + ws.best + '</b><span>лучшая серия</span></div><div class="tile"><b>' + fb + '</b><span>возвратов из фокуса</span></div></div></div>' +
     (goals().length ? '<div class="card"><div class="lbl" style="margin-bottom:6px">Цели · ' + MN[m - 1].toLowerCase() + '</div>' + goals().map((g, i) => {
+      if (!isMeas(g)) { const rows = gInv(g, statYM).filter((r) => r.cnt || r.tr); return '<button class="gl" style="width:100%" data-a="goal" data-i="' + i + '"><span>' + esc(g.title) + '</span><b style="color:' + (rows.length ? 'var(--teal)' : 'var(--mut)') + ';text-align:right">' + esc(rows.length ? rows.map((r) => r.s.title + ' +' + invTxt(r)).join(' · ') : 'без вклада') + '</b></button>'; }
       const l = gLog(g), mon = l.filter((e) => e.d.startsWith(statYM)), before = l.filter((e) => e.d < statYM + '-01');
       const base = before.length ? before[before.length - 1].v : mon[0]?.v, end = mon.length ? mon[mon.length - 1].v : null;
       let t = 'нет замеров', col = 'var(--mut)';
@@ -721,7 +735,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'fback' || a === 'fpause') { setRec(today(), (r) => { if (a === 'fback') r.fb = (r.fb || 0) + 1; else r.fp = (r.fp || 0) + 1; }); tab = 'day'; sel = today(); history.replaceState(null, '', '#day'); layer.innerHTML = ''; layer.dataset.k = ''; render(); }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && layer.dataset.k === 'sheet') closeSheet(); });
-const VER = '13';
+const VER = '14';
 const checkVer = () => {
   if (!/github\.io$/.test(location.hostname)) return;
   fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
