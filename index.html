@@ -303,20 +303,26 @@ const gStart = (g) => g.start != null ? g.start : (gLog(g)[0]?.v ?? null);
 const gCur = (g) => { const l = gLog(g); return l.length ? l[l.length - 1].v : g.start; };
 const gPct = (g) => { const s = gStart(g), c = gCur(g); if (s == null || c == null || s === g.target) return 0; return Math.max(0, Math.min(1, (s - c) / (s - g.target))); };
 const gFeed = (g) => { const ids = cfg.items.filter((x) => x.goalId === g.id).map((x) => x.id); if (!ids.length) return 0; let d = today(), n = 0; const hit = (d) => (rec(d)?.done || []).some((id) => ids.includes(id)); if (!hit(d)) d = addD(d, -1); while (hit(d)) { n++; d = addD(d, -1); } return n; };
+const invU = (x) => (x.inv && x.inv.u || 'раз').trim() || 'раз';
+const invN = (x) => x.inv && num(x.inv.n) != null ? num(x.inv.n) : 1;
+const sptHours = (d) => { try { const t = JSON.parse(localStorage.getItem('spt-time2') || 'null'); const v = t && t.days && t.days[d]; const sec = typeof v === 'number' ? v : (v && typeof v === 'object' ? Object.values(v).reduce((a, b) => a + (+b || 0), 0) : 0); return Math.round(sec / 360) / 10; } catch (e) { return 0; } };
 const gInv = (g, ym) => {
-  const map = new Map(cfg.items.filter((x) => x.goalId === g.id).map((x) => [x.id, x]));
-  let v = 0; const per = {};
-  for (const m in months) { if (ym && m !== ym) continue; for (const d in months[m]) (months[m][d].done || []).forEach((id) => {
-    const x = map.get(id); if (!x) return;
-    per[id] = (per[id] || 0) + 1; v += x.inv && num(x.inv.n) != null ? num(x.inv.n) : 1;
-  }); }
-  return { v, per };
+  const rows = cfg.items.filter((x) => x.goalId === g.id).map((x) => ({ x, u: invU(x), cnt: 0, sum: 0 }));
+  const by = new Map(rows.map((r) => [r.x.id, r]));
+  for (const m in months) { if (ym && m !== ym) continue; for (const d in months[m]) { const rc = months[m][d]; (rc.done || []).forEach((id) => {
+    const row = by.get(id); if (!row) return;
+    let a = rc.amt && rc.amt[id] != null ? rc.amt[id] : null;
+    if (a == null && row.x.auto === 'spt' && row.u === 'ч') a = sptHours(d) || null;
+    row.cnt++; row.sum += a != null ? a : invN(row.x);
+  }); } }
+  return rows;
 };
+const invTxt = (row) => row.u === 'раз' ? fmt(row.cnt) + ' раз' : fmt(row.sum) + ' ' + row.u;
 const gForecast = (g) => {
   const l = gLog(g); const c = gCur(g);
   const s0 = gStart(g);
   if (c != null && s0 != null && s0 !== g.target && (g.target < s0 ? c <= g.target : c >= g.target)) return { cls: 'ok', t: 'Цель достигнута. Поставь следующую планку.' };
-  if (l.length < 2) return { cls: '', t: 'Для прогноза нужно минимум два замера в разные дни. Взвешивайся раз в неделю в одно и то же время.' };
+  if (l.length < 2) return { cls: '', t: 'Для прогноза нужно минимум два замера в разные дни. Вноси замер раз в неделю.' };
   const a = l[0], b = l[l.length - 1], days = Math.round((pd(b.d) - pd(a.d)) / 864e5);
   if (!days) return { cls: '', t: 'Замеры в один день — нужен ещё один в другой день.' };
   const rate = (b.v - a.v) / days, need = (g.target - b.v) / rate;
@@ -332,25 +338,24 @@ const gShort = (g) => fmt(g.target) + ' ' + g.unit + ' · ' + g.title;
 function goalStrip() {
   return '<div class="sh" style="margin-top:6px"><div><div class="lbl">Ради чего</div><h2>Цели</h2></div></div><div class="gs">' + goals().map((g, i) => {
     const c = gCur(g), p = gPct(g);
-    return '<button class="gc" data-a="goal" data-i="' + i + '"><span class="gt">' + esc(g.title) + '</span><span class="gv">' + '<b>' + (c == null ? '—' : fmt(c)) + '</b> → ' + fmt(g.target) + ' ' + esc(g.unit) + '</span><span class="gb"><i style="width:' + (p * 100) + '%"></i></span><span class="gm">' + (c == null ? 'нажми и внеси первый замер' : Math.round(p * 100) + '%') + (g.deadline ? ' · до ' + dlong(g.deadline) + ', ' + Math.max(0, daysTo(g.deadline)) + ' дн' : '') + '</span>' + (g.cnt ? '<span class="gi">' + fmt(gInv(g).v) + ' ' + esc(g.cnt) + '</span>' : '') + '</button>';
+    return '<button class="gc" data-a="goal" data-i="' + i + '"><span class="gt">' + esc(g.title) + '</span><span class="gv">' + '<b>' + (c == null ? '—' : fmt(c)) + '</b> → ' + fmt(g.target) + ' ' + esc(g.unit) + '</span><span class="gb"><i style="width:' + (p * 100) + '%"></i></span><span class="gm">' + (c == null ? 'нажми и внеси первый замер' : Math.round(p * 100) + '%') + (g.deadline ? ' · до ' + dlong(g.deadline) + ', ' + Math.max(0, daysTo(g.deadline)) + ' дн' : '') + '</span>' + (() => { const rows = gInv(g).filter((r) => r.cnt); return rows.length ? '<span class="gi">' + esc(rows.slice(0, 3).map((r) => r.x.title + ' ' + invTxt(r)).join(' · ')) + '</span>' : ''; })() + '</button>';
   }).join('') + '<button class="gc add" data-a="goal" data-i="-1">' + ic('plus') + 'Цель</button></div>';
 }
 function editGoal(i) {
   const isNew = i < 0, g = isNew ? { title: '', unit: '', target: null, start: null, deadline: '', log: [] } : goals()[i];
-  const form = fld('Что хочешь получить', 'title', g.title) + fld('Единица (кг, %, CLP, страниц…)', 'unit', g.unit) + fld('Финальное значение', 'target', g.target ?? '', 'text') + fld('Стартовое значение (если пусто — первый замер)', 'start', g.start ?? '', 'text') + fld('Срок', 'deadline', g.deadline, 'date') + fld('Что считать по этой цели (тренировок, часов, CLP…). Пусто — без счётчика', 'cnt', g.cnt || '') + '<label class="fld">Замеры<select name="src"><option value="">вношу вручную</option><option value="spt"' + (g.src === 'spt' ? ' selected' : '') + '>сами: пройдено уроков в «Испанском по плейлистам»</option></select></label>';
+  const form = fld('Что хочешь получить', 'title', g.title) + fld('Единица (кг, %, CLP, страниц…)', 'unit', g.unit) + fld('Финальное значение', 'target', g.target ?? '', 'text') + fld('Стартовое значение (если пусто — первый замер)', 'start', g.start ?? '', 'text') + fld('Срок', 'deadline', g.deadline, 'date') + '<label class="fld">Замеры<select name="src"><option value="">вношу вручную</option><option value="spt"' + (g.src === 'spt' ? ' selected' : '') + '>сами: пройдено уроков в «Испанском по плейлистам»</option></select></label>';
   const save = (f) => {
     const t = num(f.target.value); if (!f.title.value.trim() || t == null) { (f.title.value.trim() ? f.target : f.title).focus(); return false; }
-    Object.assign(g, { title: f.title.value.trim(), unit: f.unit.value.trim(), target: t, start: num(f.start.value), deadline: f.deadline.value, src: f.src.value, cnt: f.cnt.value.trim() });
+    Object.assign(g, { title: f.title.value.trim(), unit: f.unit.value.trim(), target: t, start: num(f.start.value), deadline: f.deadline.value, src: f.src.value });
     if (isNew) goals().push(Object.assign({ id: uid() }, g)); saveCfg();
   };
   if (isNew) { sheet('Новая цель', form, save); return; }
-  const l = gLog(g), fc = gForecast(g), linked = cfg.items.filter((x) => x.goalId === g.id), feed = gFeed(g), iv = gInv(g), ivm = gInv(g, today().slice(0, 7));
+  const l = gLog(g), fc = gForecast(g), linked = cfg.items.filter((x) => x.goalId === g.id), iv = gInv(g), ivm = new Map(gInv(g, today().slice(0, 7)).map((r) => [r.x.id, r]));
   const body = '<div class="nums"><div><b>' + fmt(gStart(g)) + '</b><span>старт</span></div><div class="cur"><b>' + fmt(gCur(g)) + '</b><span>сейчас</span></div><div><b>' + fmt(g.target) + '</b><span>цель, ' + esc(g.unit) + '</span></div></div>' +
     '<div class="gb" style="margin:0 0 12px"><i style="width:' + gPct(g) * 100 + '%"></i></div><div class="fc ' + fc.cls + '">' + esc(fc.t) + '</div>' +
-    (g.cnt ? '<div class="fc" style="display:flex;align-items:baseline;gap:10px"><b style="font-size:30px;font-variant-numeric:tabular-nums">' + fmt(iv.v) + '</b><span>' + esc(g.cnt) + '<span class="sub" style="display:block;font-size:12px">в этом месяце +' + fmt(ivm.v) + '</span></span></div>' : '') +
     '<div class="add" style="margin-top:0"><input id="gv" inputmode="decimal" placeholder="Новый замер, ' + esc(g.unit) + '"><input id="gd" type="date" value="' + today() + '" style="flex:0 0 150px"><button type="button" class="pill on" id="gadd">' + ic('plus') + '</button></div>' +
-    '<div class="lbl" style="margin:14px 0 4px">Что её двигает</div>' +
-    (linked.length ? linked.map((x) => '<div class="gl"><span>' + esc(x.title) + '</span><span class="sub">' + (iv.per[x.id] || 0) + ' раз' + (g.cnt && x.inv && num(x.inv.n) != null && num(x.inv.n) !== 1 ? ' · +' + fmt(num(x.inv.n)) + ' за раз' : '') + '</span></div>').join('') : '<p class="empty">Пока ничего. Открой дело в списке «Сегодня» (карандаш) и выбери эту цель в поле «Ради цели».</p>') +
+    '<div class="lbl" style="margin:14px 0 4px">Что её двигает и сколько вложено</div>' +
+    (iv.length ? iv.map((r) => { const m = ivm.get(r.x.id); return '<div class="gl"><span>' + esc(r.x.title) + '<span class="sub" style="display:block;font-size:12px">' + (r.u === 'раз' ? '' : r.cnt + ' раз · ') + 'в этом месяце ' + (m && m.cnt ? '+' + esc(invTxt(m)) : '—') + '</span></span><b style="font-variant-numeric:tabular-nums">' + esc(invTxt(r)) + '</b></div>'; }).join('') : '<p class="empty">Пока ничего. Открой дело в списке «Сегодня» (карандаш) и выбери эту цель в поле «Ради цели».</p>') +
     (cfg.ch.goalId === g.id ? '<div class="gl"><span>Вызов: ' + esc(cfg.ch.title) + '</span><span class="sub">месяц</span></div>' : '') +
     '<div class="lbl" style="margin:14px 0 4px">Замеры</div>' + (l.length ? l.slice().reverse().map((e) => '<div class="gl"><span>' + dlong(e.d) + '</span><span>' + fmt(e.v) + ' ' + esc(g.unit) + ' <button type="button" class="x" data-gx="' + e.d + '" aria-label="Удалить замер" style="color:var(--mut);width:28px">✕</button></span></div>').join('') : '<p class="empty">Замеров ещё нет.</p>') +
     '<details style="margin-top:14px"><summary class="lnk">Изменить цель</summary><div style="margin-top:10px">' + form + '</div></details>';
@@ -399,7 +404,7 @@ function rDay() {
     (cfg.focusOn && showHint ? '<div class="hint">Веб-страница сама не может закрыть другое приложение. Это делает iPhone:<ol><li>Команды → Автоматизация → «+» → Приложение.</li><li>Выбери Instagram, YouTube и всё, что отвлекает. «Открыто», «Запускать сразу».</li><li>Действие «Открыть URL»: <code>' + esc(url) + '</code></li></ol>Каждое открытие ленты покажет экран Суперфокуса, а здесь посчитаются возвраты и паузы.</div>' : '') + '</div>';
   const rowHtml = (x) => {
     const s = streak(x.id), dn = done.has(x.id);
-    return '<div style="display:flex;gap:6px;align-items:center"><button class="it' + (dn ? ' dn' : '') + (x.nn ? ' nnr' : '') + '" data-a="tick" data-id="' + x.id + '"' + (sel > t ? ' disabled' : '') + '><span class="ck">' + CHECK + '</span><span class="tx"><span class="t1">' + (x.time ? '<span class="tm">' + esc(x.time) + '</span>' : '') + '<span>' + esc(x.title) + '</span></span>' + (x.sub ? '<div class="t2">' + esc(x.sub) + '</div>' : '') + (x.nn ? '<span class="nnt">NON-NEGOTIABLE</span>' : '') + (gById(x.goalId) ? '<span class="gtag">→ ' + esc(gShort(gById(x.goalId))) + '</span>' : '') + '</span><span class="fl' + (s ? '' : ' z') + '">' + FLAME + s + '</span></button>' +
+    return '<div style="display:flex;gap:6px;align-items:center"><button class="it' + (dn ? ' dn' : '') + (x.nn ? ' nnr' : '') + '" data-a="tick" data-id="' + x.id + '"' + (sel > t ? ' disabled' : '') + '><span class="ck">' + CHECK + '</span><span class="tx"><span class="t1">' + (x.time ? '<span class="tm">' + esc(x.time) + '</span>' : '') + '<span>' + esc(x.title) + '</span></span>' + (x.sub ? '<div class="t2">' + esc(x.sub) + '</div>' : '') + (x.nn ? '<span class="nnt">NON-NEGOTIABLE</span>' : '') + (gById(x.goalId) ? '<span class="gtag">→ ' + esc(gShort(gById(x.goalId))) + (dn && r.amt && r.amt[x.id] != null ? ' · +' + fmt(r.amt[x.id]) + ' ' + esc(invU(x)) : '') + '</span>' : '') + '</span><span class="fl' + (s ? '' : ' z') + '">' + FLAME + s + '</span></button>' +
       (editMode ? '<button class="ed" data-a="edit" data-id="' + x.id + '" aria-label="Изменить">' + ic('pen') + '</button>' : '') + '</div>';
   };
   const all = cfg.items.slice().sort((a, b) => (a.time || '').localeCompare(b.time || ''));
@@ -488,6 +493,7 @@ function autoSync() {
 }
 function migrate() {
   cfg.mig = cfg.mig || [];
+  if (!cfg.mig.includes('inv2')) { cfg.mig.push('inv2'); if (!cfg.mig.includes('cnt1')) { cfg.mig.push('cnt1'); const g1 = goals().find((z) => z.id === 'g1'); if (g1 && g1.cnt == null) g1.cnt = 'тренировок'; } goals().forEach((g) => { if (g.cnt) cfg.items.forEach((x) => { if (x.goalId === g.id && !(x.inv && x.inv.u)) x.inv = Object.assign({ n: 1 }, x.inv, { u: g.cnt }); }); }); saveCfg(); }
   if (!cfg.mig.includes('cnt1')) { cfg.mig.push('cnt1'); const g = goals().find((z) => z.id === 'g1'); if (g && g.cnt == null) g.cnt = 'тренировок'; saveCfg(); }
   if (cfg.mig.includes('spt1')) return;
   cfg.mig.push('spt1');
@@ -561,14 +567,26 @@ function sheet(title, body, onSave, onDel) {
 function closeSheet() { layer.innerHTML = ''; layer.dataset.k = ''; render(); }
 const fld = (lab, name, val, type) => '<label class="fld">' + lab + (type === 'area' ? '<textarea name="' + name + '">' + esc(val) + '</textarea>' : '<input name="' + name + '" type="' + (type || 'text') + '" value="' + esc(val) + '">') + '</label>';
 
+function askAmount(x, date) {
+  const u = invU(x), chips = u === 'ч' ? [0.25, 0.5, 1, 1.5, 2] : [];
+  sheet(x.title, '<p class="sub" style="margin:0 0 10px">Сколько вложил' + (date === today() ? ' сегодня' : '') + '?</p>' + (chips.length ? '<div class="chips">' + chips.map((c) => '<button type="button" class="pill" data-v="' + c + '">' + fmt(c) + ' ' + esc(u) + '</button>').join('') + '</div>' : '') + fld('Сколько, ' + esc(u), 'amt', String(invN(x)).replace('.', ',')), (f) => {
+    const v = num(f.amt.value); if (v == null) { f.amt.focus(); return false; }
+    setRec(date, (r) => { if (!r.done.includes(x.id)) r.done.push(x.id); r.amt = r.amt || {}; r.amt[x.id] = v; });
+  });
+  const f = document.getElementById('sh');
+  f.addEventListener('click', (e) => { const c = e.target.closest('[data-v]'); if (c) { f.amt.value = c.dataset.v.replace('.', ','); f.requestSubmit(); } });
+  f.amt.select();
+}
 function editItem(id) {
   const x = cfg.items.find((i) => i.id === id) || { time: '', title: '', sub: '', nn: false };
-  sheet(id ? 'Дело' : 'Новое дело', fld('Время', 'time', x.time, 'time') + fld('Название', 'title', x.title) + fld('Подпись — зачем это', 'sub', x.sub) + '<label class="fld">Ради цели<select name="goal">' + goalOpts(x.goalId) + '</select></label><label class="fld" style="margin-top:-4px">Сколько прибавляет к счётчику цели за раз<input name="invn" inputmode="decimal" value="' + esc(x.inv && x.inv.n != null ? String(x.inv.n).replace('.', ',') : '1') + '"></label><label class="fld">Отмечать само<select name="auto">' + [['', 'нет, вручную'], ['workout', 'когда отмечена тренировка'], ['spt', 'испанский по плейлистам: 30 минут за день']].map(([v, l]) => '<option value="' + v + '"' + ((x.auto || '') === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label><label class="cbx"><input type="checkbox" name="nn"' + (x.nn ? ' checked' : '') + '> Обязательно — без него нет победы</label>', (f) => {
-    const v = { time: f.time.value, title: f.title.value.trim(), sub: f.sub.value.trim(), nn: f.nn.checked, goalId: f.goal.value, auto: f.auto.value, inv: { n: num(f.invn.value) ?? 1 } };
+  sheet(id ? 'Дело' : 'Новое дело', fld('Время', 'time', x.time, 'time') + fld('Название', 'title', x.title) + fld('Подпись — зачем это', 'sub', x.sub) + '<label class="fld">Ради цели<select name="goal">' + goalOpts(x.goalId) + '</select></label><div class="fld" style="margin-top:-4px">Как мерить вклад в цель<div class="chips" style="margin:6px 0 8px">' + ['раз', 'ч', '$', 'CLP'].map((u) => '<button type="button" class="pill" data-u="' + u + '">' + u + '</button>').join('') + '</div><div style="display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px"><input name="invu" value="' + esc(invU(x)) + '" placeholder="раз, ч, $, страниц…" aria-label="Единица"><input name="invn" inputmode="decimal" value="' + esc(String(invN(x)).replace('.', ',')) + '" aria-label="За раз"></div><span style="font-size:12px">Слева — в чём мерить, справа — сколько за одно выполнение.</span></div><label class="cbx"><input type="checkbox" name="ask"' + (x.inv && x.inv.ask ? ' checked' : '') + '> Спрашивать «сколько?» при отметке</label><label class="fld">Отмечать само<select name="auto">' + [['', 'нет, вручную'], ['workout', 'когда отмечена тренировка'], ['spt', 'испанский по плейлистам: 30 минут за день']].map(([v, l]) => '<option value="' + v + '"' + ((x.auto || '') === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label><label class="cbx"><input type="checkbox" name="nn"' + (x.nn ? ' checked' : '') + '> Обязательно — без него нет победы</label>', (f) => {
+    const v = { time: f.time.value, title: f.title.value.trim(), sub: f.sub.value.trim(), nn: f.nn.checked, goalId: f.goal.value, auto: f.auto.value, inv: { n: num(f.invn.value) ?? 1, u: f.invu.value.trim() || 'раз', ask: f.ask.checked } };
     if (!v.title) { f.title.focus(); return false; }
     if (id) Object.assign(x, v); else cfg.items.push(Object.assign({ id: uid() }, v));
     saveCfg(); if (rec(today())) setRec(today(), () => {});
   }, id ? () => { cfg.items = cfg.items.filter((i) => i.id !== id); saveCfg(); } : null);
+  const f = document.getElementById('sh');
+  f.addEventListener('click', (e) => { const c = e.target.closest('[data-u]'); if (c) { f.invu.value = c.dataset.u; if (c.dataset.u !== 'раз' && !f.ask.checked) f.ask.checked = true; if (c.dataset.u === 'раз') f.ask.checked = false; } });
 }
 function editCourse(i) {
   const isNew = i < 0, c = isNew ? { title: '', desc: '', hue: Math.floor(Math.random() * 360), link: '', mods: [] } : cfg.courses[i];
@@ -637,7 +655,11 @@ document.addEventListener('click', (e) => {
   if (a === 'go') { tab = b.dataset.t; history.replaceState(null, '', '#' + tab); editMode = false; render(); scrollTo(0, 0); }
   else if (a === 'sel') { sel = b.dataset.d; tab = 'day'; history.replaceState(null, '', '#day'); render(); }
   else if (a === 'wk') { const n = addD(sel, +b.dataset.n); sel = n > today() ? today() : n; loadMonth(sel.slice(0, 7)); render(); }
-  else if (a === 'tick') { const id = b.dataset.id; setRec(sel, (r) => { r.done = r.done.includes(id) ? r.done.filter((z) => z !== id) : r.done.concat(id); }); }
+  else if (a === 'tick') {
+    const id = b.dataset.id, x = cfg.items.find((z) => z.id === id), on = (rec(sel)?.done || []).includes(id);
+    if (!on && x && x.goalId && x.inv && x.inv.ask) askAmount(x, sel);
+    else setRec(sel, (r) => { if (on) { r.done = r.done.filter((z) => z !== id); if (r.amt) delete r.amt[id]; } else r.done = r.done.concat(id); });
+  }
   else if (a === 'emode') { editMode = !editMode; render(); }
   else if (a === 'edit') editItem(b.dataset.id);
   else if (a === 'focus') { cfg.focusOn = !cfg.focusOn; showHint = cfg.focusOn; saveCfg(); render(); }
@@ -656,7 +678,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'fback' || a === 'fpause') { setRec(today(), (r) => { if (a === 'fback') r.fb = (r.fb || 0) + 1; else r.fp = (r.fp || 0) + 1; }); tab = 'day'; sel = today(); history.replaceState(null, '', '#day'); layer.innerHTML = ''; layer.dataset.k = ''; render(); }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && layer.dataset.k === 'sheet') closeSheet(); });
-const VER = '9';
+const VER = '10';
 const checkVer = () => {
   if (!/github\.io$/.test(location.hostname)) return;
   fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
