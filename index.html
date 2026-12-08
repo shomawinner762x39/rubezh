@@ -440,10 +440,23 @@ function sptCover(c, i) {
   return onPages() ? '<button class="cv" data-a="app" data-i="' + i + '"' + style + '>' + art + inner + '</button>'
     : '<a class="cv" href="' + SPT_URL + '" target="_blank" rel="noopener"' + style + '>' + art + inner + '</a>';
 }
-function openApp(i) {
+function openApp(i, skip) {
   const c = cfg.courses[i]; if (!c) return;
+  let code = null; try { code = localStorage.getItem('spt-sync'); } catch (e) {}
+  if (!code && !skip) {
+    sheet('Подключить твой прогресс', '<p class="sub" style="margin:0 0 12px">Тренажёр хранит уроки в облаке по коду синхронизации. Здесь он ещё не знает твой код и начнёт с нуля.</p><ol class="sub" style="margin:0 0 12px;padding-left:18px"><li>Открой тренажёр там, где ты уже занимаешься.</li><li>Раздел «Синхронизация устройств» → скопируй ссылку или код.</li><li>Вставь сюда — один раз.</li></ol>' + fld('Ссылка или код синхронизации', 'code', ''), (f) => {
+      const v = f.code.value.trim(), m = v.match(/sync=([A-Za-z0-9]{20,40})/) || v.match(/^([A-Za-z0-9]{20,40})$/);
+      if (!m) { f.code.focus(); f.code.style.borderColor = 'var(--red)'; return false; }
+      try { localStorage.setItem('spt-sync', m[1]); } catch (e) {}
+      setTimeout(() => openApp(i), 0);
+    });
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'lnk'; b.style.margin = '4px 0 12px'; b.textContent = 'Начать с нуля без синхронизации';
+    b.addEventListener('click', () => { closeSheet(); openApp(i, true); });
+    document.querySelector('#sh .btns').before(b);
+    return;
+  }
   layer.dataset.k = 'app';
-  layer.innerHTML = '<div class="av"><div class="avb"><button class="pill" data-a="appclose">‹ Рубеж</button><b>' + esc(c.title) + '</b><a class="pill" href="' + SPT_URL + '" target="_blank" rel="noopener" aria-label="Открыть отдельно">↗</a></div><iframe src="' + SPT_URL + '" allow="autoplay" title="' + esc(c.title) + '"></iframe></div>';
+  layer.innerHTML = '<div class="av"><div class="avb"><button class="pill" data-a="appclose">‹ Рубеж</button><b>' + esc(c.title) + '</b><a class="pill" href="' + SPT_URL + '" target="_blank" rel="noopener" aria-label="Открыть отдельно">↗</a></div><iframe src="' + SPT_URL + (code ? '#sync=' + encodeURIComponent(code) : '') + '" allow="autoplay" title="' + esc(c.title) + '"></iframe></div>';
   history.replaceState(null, '', '#spanish');
 }
 let syncing = false;
@@ -629,7 +642,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'fback' || a === 'fpause') { setRec(today(), (r) => { if (a === 'fback') r.fb = (r.fb || 0) + 1; else r.fp = (r.fp || 0) + 1; }); tab = 'day'; sel = today(); history.replaceState(null, '', '#day'); layer.innerHTML = ''; layer.dataset.k = ''; render(); }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && layer.dataset.k === 'sheet') closeSheet(); });
-const VER = '5';
+const VER = '6';
 const checkVer = () => {
   if (!/github\.io$/.test(location.hostname)) return;
   fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
