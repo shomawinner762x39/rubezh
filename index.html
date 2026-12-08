@@ -71,7 +71,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .fl.z svg{fill:#4a5050}
 .ed{color:var(--mut);width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:var(--card)}
 .ed svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-.nn{font-family:Oswald,sans-serif;font-size:22px;letter-spacing:.5px}
+.nnr{border-color:#3d4444;background:linear-gradient(90deg,#1f2423,var(--card2) 60%)}
+.nnt{display:inline-block;margin-top:5px;margin-right:8px;font-family:Oswald,'Arial Narrow',sans-serif;font-size:11px;letter-spacing:.8px;line-height:1;padding:4px 7px 3px;border-radius:6px;border:1px solid #4a5252;color:var(--ink)}
+.it.dn .nnt{border-color:var(--teal);color:var(--teal)}
+.nnc{font-family:Oswald,'Arial Narrow',sans-serif;letter-spacing:.6px;color:var(--ink)}.nnc.ok{color:var(--teal)}
 .empty{color:var(--mut);font-size:13px;padding:8px 2px}
 .tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);width:min(432px,calc(100% - 24px));display:grid;grid-template-columns:repeat(5,1fr);background:rgba(24,27,27,.86);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:28px;padding:6px;z-index:5}
 .tab{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--mut);padding:6px 0;border-radius:22px;min-height:48px;justify-content:center}
@@ -385,15 +388,14 @@ function rDay() {
     (cfg.focusOn && showHint ? '<div class="hint">Веб-страница сама не может закрыть другое приложение. Это делает iPhone:<ol><li>Команды → Автоматизация → «+» → Приложение.</li><li>Выбери Instagram, YouTube и всё, что отвлекает. «Открыто», «Запускать сразу».</li><li>Действие «Открыть URL»: <code>' + esc(url) + '</code></li></ol>Каждое открытие ленты покажет экран Суперфокуса, а здесь посчитаются возвраты и паузы.</div>' : '') + '</div>';
   const rowHtml = (x) => {
     const s = streak(x.id), dn = done.has(x.id);
-    return '<div style="display:flex;gap:6px;align-items:center"><button class="it' + (dn ? ' dn' : '') + '" data-a="tick" data-id="' + x.id + '"' + (sel > t ? ' disabled' : '') + '><span class="ck">' + CHECK + '</span><span class="tx"><span class="t1">' + (x.time ? '<span class="tm">' + esc(x.time) + '</span>' : '') + '<span>' + esc(x.title) + '</span></span>' + (x.sub ? '<div class="t2">' + esc(x.sub) + '</div>' : '') + (gById(x.goalId) ? '<span class="gtag">→ ' + esc(gShort(gById(x.goalId))) + '</span>' : '') + '</span><span class="fl' + (s ? '' : ' z') + '">' + FLAME + s + '</span></button>' +
+    return '<div style="display:flex;gap:6px;align-items:center"><button class="it' + (dn ? ' dn' : '') + (x.nn ? ' nnr' : '') + '" data-a="tick" data-id="' + x.id + '"' + (sel > t ? ' disabled' : '') + '><span class="ck">' + CHECK + '</span><span class="tx"><span class="t1">' + (x.time ? '<span class="tm">' + esc(x.time) + '</span>' : '') + '<span>' + esc(x.title) + '</span></span>' + (x.sub ? '<div class="t2">' + esc(x.sub) + '</div>' : '') + (x.nn ? '<span class="nnt">NON-NEGOTIABLE</span>' : '') + (gById(x.goalId) ? '<span class="gtag">→ ' + esc(gShort(gById(x.goalId))) + '</span>' : '') + '</span><span class="fl' + (s ? '' : ' z') + '">' + FLAME + s + '</span></button>' +
       (editMode ? '<button class="ed" data-a="edit" data-id="' + x.id + '" aria-label="Изменить">' + ic('pen') + '</button>' : '') + '</div>';
   };
-  const sorted = (arr) => arr.slice().sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
-  const plan = sorted(cfg.items.filter((x) => !x.nn)), must = sorted(cfg.items.filter((x) => x.nn));
+  const all = cfg.items.slice().sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+  const must = all.filter((x) => x.nn), mustDone = must.filter((x) => done.has(x.id)).length;
   const ctl = '<span style="display:flex;gap:6px"><button class="pill' + (editMode ? ' on' : '') + '" data-a="emode" aria-label="Редактировать">' + ic('pen') + '</button><button class="pill" data-a="edit" aria-label="Добавить">' + ic('plus') + '</button></span>';
   return top('Рубеж') + '<div class="week">' + wkHtml + '</div>' + head + goalStrip() + focus +
-    '<div class="sh"><div><div class="lbl">Расписание</div><h2>Идеальный день</h2></div>' + ctl + '</div>' + (plan.map(rowHtml).join('') || '<p class="empty">Добавь первое дело кнопкой «+».</p>') +
-    '<div class="sh"><div><div class="lbl">Без исключений</div><h2 class="nn">NON-NEGOTIABLES</h2></div></div>' + (must.map(rowHtml).join('') || '<p class="empty">Отметь у дела «обязательно», и оно появится здесь.</p>');
+    '<div class="sh"><div><div class="lbl">Расписание' + (must.length ? ' · <span class="nnc' + (mustDone === must.length ? ' ok' : '') + '">NON-NEGOTIABLE ' + mustDone + '/' + must.length + '</span>' : '') + '</div><h2>Идеальный день</h2></div>' + ctl + '</div>' + (all.map(rowHtml).join('') || '<p class="empty">Добавь первое дело кнопкой «+».</p>');
 }
 
 function chDays() { const c = cfg.ch; const out = []; for (let i = 0; i < c.days; i++) out.push(addD(c.start, i)); return out; }
@@ -642,7 +644,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'fback' || a === 'fpause') { setRec(today(), (r) => { if (a === 'fback') r.fb = (r.fb || 0) + 1; else r.fp = (r.fp || 0) + 1; }); tab = 'day'; sel = today(); history.replaceState(null, '', '#day'); layer.innerHTML = ''; layer.dataset.k = ''; render(); }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && layer.dataset.k === 'sheet') closeSheet(); });
-const VER = '6';
+const VER = '7';
 const checkVer = () => {
   if (!/github\.io$/.test(location.hostname)) return;
   fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
