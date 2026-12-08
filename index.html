@@ -106,8 +106,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .dots i{width:22px;height:22px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font-size:10px;font-style:normal;color:var(--mut)}
 .dots i.f{background:var(--teal);color:#042420}.dots i.h{background:#2a5a52;color:var(--ink)}.dots i.m{background:#331818}.dots i.td{box-shadow:0 0 0 2px var(--ink)}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10;display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:#111313;border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;width:min(460px,100%);max-height:88vh;overflow:auto;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px)}
+.sheet{background:#111313;border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;width:min(460px,100%);max-height:min(88vh,calc(100% - 12px));overflow:auto;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px)}
 .sheet h3{margin:0 0 14px;font-size:18px}
+.sheet{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}.sheet input,.sheet textarea{-webkit-user-select:text;user-select:text}
+button,.pill,.bt{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .fld{display:block;margin-bottom:12px;font-size:12.5px;color:var(--mut)}
 .fld input,.fld textarea,.fld select{display:block;width:100%;margin-top:5px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:16px}
 .fld textarea{min-height:110px;resize:vertical}
@@ -350,7 +352,7 @@ function goalStrip() {
 }
 function editGoal(i) {
   const isNew = i < 0, g = isNew ? { title: '', unit: '', target: null, start: null, deadline: '', log: [] } : goals()[i];
-  const form = fld('Что хочешь получить', 'title', g.title) + fld('Единица (кг, %, CLP, страниц…)', 'unit', g.unit) + fld('Финальное значение', 'target', g.target ?? '', 'text') + fld('Стартовое значение (если пусто — первый замер)', 'start', g.start ?? '', 'text') + fld('Срок', 'deadline', g.deadline, 'date') + '<label class="fld">Замеры<select name="src"><option value="">вношу вручную</option><option value="spt"' + (g.src === 'spt' ? ' selected' : '') + '>сами: пройдено уроков в «Испанском по плейлистам»</option></select></label>';
+  const form = fld('Что хочешь получить', 'title', g.title) + fld('Единица (кг, %, CLP, страниц…)', 'unit', g.unit) + fld('Финальное значение', 'target', g.target ?? '', 'dec') + fld('Стартовое значение (если пусто — первый замер)', 'start', g.start ?? '', 'dec') + fld('Срок', 'deadline', g.deadline, 'date') + '<label class="fld">Замеры<select name="src"><option value="">вношу вручную</option><option value="spt"' + (g.src === 'spt' ? ' selected' : '') + '>сами: пройдено уроков в «Испанском по плейлистам»</option></select></label>';
   const save = (f) => {
     const t = num(f.target.value); if (!f.title.value.trim() || t == null) { (f.title.value.trim() ? f.target : f.title).focus(); return false; }
     Object.assign(g, { title: f.title.value.trim(), unit: f.unit.value.trim(), target: t, start: num(f.start.value), deadline: f.deadline.value, src: f.src.value });
@@ -383,9 +385,9 @@ function editSub(gi, si) {
   const g = goals()[gi], isNew = si < 0, z = isNew ? { title: '', u: 'раз', n: 1, ask: false, target: null } : subs(g)[si];
   sheet(isNew ? 'Новая подцель' : 'Подцель', '<p class="sub" style="margin:0 0 12px">Ведёт к цели «' + esc(g.title) + '»</p>' + fld('Название', 'title', z.title) +
     '<div class="fld">В чём считать вклад<div class="chips" style="margin:6px 0 8px">' + ['раз', 'ч', '$', 'CLP'].map((u) => '<button type="button" class="pill" data-u="' + u + '">' + u + '</button>').join('') + '</div><input name="u" value="' + esc(sU(z)) + '" placeholder="раз, ч, $, страниц…" aria-label="Единица"></div>' +
-    fld('Сколько за одну отметку', 'n', String(num(z.n) ?? 1).replace('.', ',')) +
+    fld('Сколько за одну отметку', 'n', String(num(z.n) ?? 1).replace('.', ','), 'dec') +
     '<label class="cbx"><input type="checkbox" name="ask"' + (z.ask ? ' checked' : '') + '> Спрашивать «сколько?» при отметке</label>' +
-    fld('Планка подцели (необязательно)', 'target', z.target ?? ''), (f) => {
+    fld('Планка подцели (необязательно)', 'target', z.target ?? '', 'dec'), (f) => {
     const v = { title: f.title.value.trim(), u: f.u.value.trim() || 'раз', n: num(f.n.value) ?? 1, ask: f.ask.checked, target: num(f.target.value) };
     if (!v.title) { f.title.focus(); return false; }
     if (isNew) subs(g).push(Object.assign({ id: uid() }, v)); else Object.assign(z, v);
@@ -590,20 +592,22 @@ function sheet(title, body, onSave, onDel) {
   const f = document.getElementById('sh');
   f.addEventListener('submit', (e) => { e.preventDefault(); if (onSave(f) !== false) closeSheet(); });
   if (onDel) { const b = document.getElementById('shDel'); b.addEventListener('click', () => { if (b.dataset.sure) { onDel(); closeSheet(); } else { b.dataset.sure = 1; b.textContent = 'Точно удалить?'; } }); }
-  const first = f.querySelector('input,textarea'); if (first && !first.value) first.focus();
+  fitOv();
+  const first = f.querySelector('input,textarea'); if (first && !first.value && first.type !== 'time' && first.type !== 'date') first.focus();
 }
+function fitOv() { const o = layer.querySelector('.ov'), v = window.visualViewport; if (!o || !v) return; o.style.top = v.offsetTop + 'px'; o.style.height = v.height + 'px'; o.style.bottom = 'auto'; }
+if (window.visualViewport) { visualViewport.addEventListener('resize', fitOv); visualViewport.addEventListener('scroll', fitOv); }
 function closeSheet() { layer.innerHTML = ''; layer.dataset.k = ''; render(); }
-const fld = (lab, name, val, type) => '<label class="fld">' + lab + (type === 'area' ? '<textarea name="' + name + '">' + esc(val) + '</textarea>' : '<input name="' + name + '" type="' + (type || 'text') + '" value="' + esc(val) + '">') + '</label>';
+const fld = (lab, name, val, type) => '<label class="fld">' + lab + (type === 'area' ? '<textarea name="' + name + '">' + esc(val) + '</textarea>' : '<input name="' + name + '" type="' + (type === 'dec' ? 'text" inputmode="decimal" autocomplete="off' : (type || 'text')) + '" value="' + esc(val) + '">') + '</label>';
 
 function askAmount(x, date) {
   const u = invU(x), chips = u === 'ч' ? [0.25, 0.5, 1, 1.5, 2] : [];
-  sheet(x.title, '<p class="sub" style="margin:0 0 10px">Сколько вложил' + (date === today() ? ' сегодня' : '') + '?</p>' + (chips.length ? '<div class="chips">' + chips.map((c) => '<button type="button" class="pill" data-v="' + c + '">' + fmt(c) + ' ' + esc(u) + '</button>').join('') + '</div>' : '') + fld('Сколько, ' + esc(u), 'amt', String(invN(x)).replace('.', ',')), (f) => {
+  sheet(x.title, '<p class="sub" style="margin:0 0 10px">Сколько вложил' + (date === today() ? ' сегодня' : '') + '?</p>' + (chips.length ? '<div class="chips">' + chips.map((c) => '<button type="button" class="pill" data-v="' + c + '">' + (c < 1 ? Math.round(c * 60) + ' мин' : fmt(c) + ' ' + esc(u)) + '</button>').join('') + '</div>' : '') + fld('Сколько, ' + esc(u), 'amt', String(invN(x)).replace('.', ','), 'dec'), (f) => {
     const v = num(f.amt.value); if (v == null) { f.amt.focus(); return false; }
     setRec(date, (r) => { if (!r.done.includes(x.id)) r.done.push(x.id); r.amt = r.amt || {}; r.amt[x.id] = v; });
   });
   const f = document.getElementById('sh');
   f.addEventListener('click', (e) => { const c = e.target.closest('[data-v]'); if (c) { f.amt.value = c.dataset.v.replace('.', ','); f.requestSubmit(); } });
-  f.amt.select();
 }
 function editItem(id) {
   const x = cfg.items.find((i) => i.id === id) || { time: '', title: '', sub: '', nn: false };
@@ -710,7 +714,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'fback' || a === 'fpause') { setRec(today(), (r) => { if (a === 'fback') r.fb = (r.fb || 0) + 1; else r.fp = (r.fp || 0) + 1; }); tab = 'day'; sel = today(); history.replaceState(null, '', '#day'); layer.innerHTML = ''; layer.dataset.k = ''; render(); }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && layer.dataset.k === 'sheet') closeSheet(); });
-const VER = '11';
+const VER = '12';
 const checkVer = () => {
   if (!/github\.io$/.test(location.hostname)) return;
   fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
