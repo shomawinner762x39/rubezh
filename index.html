@@ -13,7 +13,9 @@
    LAYOUT: телефонная колонка 460px, нижняя панель из пяти вкладок */
 :root{color-scheme:dark;--bg:#060707;--card:#121414;--card2:#1a1d1d;--line:#272b2b;--ink:#f1f3f2;--mut:#8b9391;--teal:#3fd6be;--tealD:#0d302b;--red:#ef5b5b;--pink:#4f4346}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Onest,system-ui,sans-serif;overflow-x:clip}
+html,body{overflow-x:hidden;max-width:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Onest,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+.app{overflow-x:hidden}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
@@ -80,7 +82,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .cv .bd{position:absolute;top:12px;right:12px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(0,0,0,.45);color:var(--teal)}
 .cv .pg{position:relative;height:4px;border-radius:4px;background:rgba(255,255,255,.18);margin-top:12px}
 .cv .pg i{display:block;height:100%;border-radius:4px;background:var(--teal)}
-.cv svg.art{position:absolute;right:-10px;top:0;height:100%;opacity:.9}
+.cv svg.art{position:absolute;right:0;top:0;height:100%;max-width:45%;opacity:.9}
 .prog{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-bottom:14px;font-size:13px}
 .chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px}.chips .pill{flex:none}
 .ss{min-height:150px;border-radius:22px;padding:16px;margin-bottom:12px;background:linear-gradient(135deg,#e9e3df,#d9c9cc);color:#111;position:relative;overflow:hidden;width:100%;text-align:left;display:flex;flex-direction:column;justify-content:flex-end}
@@ -118,8 +120,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .fx h2{margin:14px 0 8px;font-size:21px}.fx p{color:#c9cfcd;max-width:320px;margin:0 0 6px}
 .fx .bt{flex:none;width:min(280px,100%);margin-top:10px}.fx .bt.p{background:var(--pink);color:#eadfe1}
 .fx small{color:var(--mut);margin-top:18px;font-size:12px}
-.gs{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -14px 4px;padding:0 14px 4px}
-.gc{flex:0 0 78%;max-width:300px;scroll-snap-align:start;background:linear-gradient(150deg,#123a34,#0f1414 75%);border:1px solid #1f4a43;border-radius:20px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:4px}
+.gs{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;margin:0 0 4px;padding:0 0 4px;scrollbar-width:none}
+.gs::-webkit-scrollbar{display:none}
+.gc{flex:0 0 72%;max-width:300px;scroll-snap-align:start;background:linear-gradient(150deg,#123a34,#0f1414 75%);border:1px solid #1f4a43;border-radius:20px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:4px}
 .gc.add{flex-basis:42%;background:var(--card);border-style:dashed;border-color:var(--line);align-items:center;justify-content:center;color:var(--mut);font-size:13px;gap:6px}
 .gc.add svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .gc .gt{font-size:13px;color:#b9d9d3}
@@ -308,7 +311,7 @@ const gShort = (g) => fmt(g.target) + ' ' + g.unit + ' · ' + g.title;
 function goalStrip() {
   return '<div class="sh" style="margin-top:6px"><div><div class="lbl">Ради чего</div><h2>Цели</h2></div></div><div class="gs">' + goals().map((g, i) => {
     const c = gCur(g), p = gPct(g);
-    return '<button class="gc" data-a="goal" data-i="' + i + '"><span class="gt">' + esc(g.title) + '</span><span class="gv">' + (c == null ? 'внеси первый замер' : '<b>' + fmt(c) + '</b> → ' + fmt(g.target) + ' ' + esc(g.unit)) + '</span><span class="gb"><i style="width:' + (p * 100) + '%"></i></span><span class="gm">' + Math.round(p * 100) + '%' + (g.deadline ? ' · до ' + dlong(g.deadline) + ', ' + Math.max(0, daysTo(g.deadline)) + ' дн' : '') + '</span></button>';
+    return '<button class="gc" data-a="goal" data-i="' + i + '"><span class="gt">' + esc(g.title) + '</span><span class="gv">' + '<b>' + (c == null ? '—' : fmt(c)) + '</b> → ' + fmt(g.target) + ' ' + esc(g.unit) + '</span><span class="gb"><i style="width:' + (p * 100) + '%"></i></span><span class="gm">' + (c == null ? 'нажми и внеси первый замер' : Math.round(p * 100) + '%') + (g.deadline ? ' · до ' + dlong(g.deadline) + ', ' + Math.max(0, daysTo(g.deadline)) + ' дн' : '') + '</span></button>';
   }).join('') + '<button class="gc add" data-a="goal" data-i="-1">' + ic('plus') + 'Цель</button></div>';
 }
 function editGoal(i) {
