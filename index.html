@@ -132,6 +132,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .gc .gv{font-size:14px;color:var(--mut)}.gc .gv b{font-size:26px;color:var(--ink);font-variant-numeric:tabular-nums}
 .gb{height:5px;border-radius:5px;background:rgba(255,255,255,.12);margin:6px 0 2px}.gb i{display:block;height:100%;border-radius:5px;background:var(--teal)}
 .gc .gm{font-size:12px;color:var(--mut)}
+.gc .gi{font-size:12px;color:var(--teal);margin-top:2px}
 .gtag{display:inline-block;font-size:11.5px;color:var(--teal);margin-top:3px}
 .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 12px;text-align:center}
 .nums div{background:var(--card2);border-radius:14px;padding:10px 4px}.nums b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.nums span{font-size:11.5px;color:var(--mut)}
@@ -194,7 +195,7 @@ const DEF = {
     it('', 'Пять намазов вовремя', 'Главное в дне', true),
     it('05:30', 'Подъём без телефона', 'Первый час — без ленты', true),
     it('06:00', 'Коран', 'Хотя бы страница и смысл', true),
-    it('06:30', 'Тренировка', 'Программа из «Тренировок»', false, 'workout', 'g1'),
+    Object.assign(it('06:30', 'Тренировка', 'Программа из «Тренировок»', false, 'workout', 'g1'), { inv: { n: 1, u: 'тренировок' } }),
     it('08:00', 'Глубокая работа', 'Работа: одна главная задача', false),
     it('13:00', 'Обед', 'Без экрана', false),
     it('14:00', 'Глубокая работа (2)', 'Свои проекты', false),
@@ -302,6 +303,18 @@ const gStart = (g) => g.start != null ? g.start : (gLog(g)[0]?.v ?? null);
 const gCur = (g) => { const l = gLog(g); return l.length ? l[l.length - 1].v : g.start; };
 const gPct = (g) => { const s = gStart(g), c = gCur(g); if (s == null || c == null || s === g.target) return 0; return Math.max(0, Math.min(1, (s - c) / (s - g.target))); };
 const gFeed = (g) => { const ids = cfg.items.filter((x) => x.goalId === g.id).map((x) => x.id); if (!ids.length) return 0; let d = today(), n = 0; const hit = (d) => (rec(d)?.done || []).some((id) => ids.includes(id)); if (!hit(d)) d = addD(d, -1); while (hit(d)) { n++; d = addD(d, -1); } return n; };
+const gInv = (g, ym) => {
+  const map = new Map(cfg.items.filter((x) => x.goalId === g.id).map((x) => [x.id, x]));
+  const tot = new Map(), per = {}, days = new Set();
+  for (const m in months) { if (ym && m !== ym) continue; for (const d in months[m]) (months[m][d].done || []).forEach((id) => {
+    const x = map.get(id); if (!x) return;
+    days.add(d); per[id] = (per[id] || 0) + 1;
+    const n = x.inv && num(x.inv.n) != null ? num(x.inv.n) : 1, u = (x.inv && x.inv.u || '').trim();
+    const k = u || ('#' + x.id), e = tot.get(k) || { v: 0, l: u || ('× ' + x.title) }; e.v += n; tot.set(k, e);
+  }); }
+  return { parts: [...tot.values()], days: days.size, per };
+};
+const invText = (parts) => parts.map((e) => fmt(e.v) + ' ' + e.l).join(' · ');
 const gForecast = (g) => {
   const l = gLog(g); const c = gCur(g);
   const s0 = gStart(g);
@@ -322,7 +335,7 @@ const gShort = (g) => fmt(g.target) + ' ' + g.unit + ' · ' + g.title;
 function goalStrip() {
   return '<div class="sh" style="margin-top:6px"><div><div class="lbl">Ради чего</div><h2>Цели</h2></div></div><div class="gs">' + goals().map((g, i) => {
     const c = gCur(g), p = gPct(g);
-    return '<button class="gc" data-a="goal" data-i="' + i + '"><span class="gt">' + esc(g.title) + '</span><span class="gv">' + '<b>' + (c == null ? '—' : fmt(c)) + '</b> → ' + fmt(g.target) + ' ' + esc(g.unit) + '</span><span class="gb"><i style="width:' + (p * 100) + '%"></i></span><span class="gm">' + (c == null ? 'нажми и внеси первый замер' : Math.round(p * 100) + '%') + (g.deadline ? ' · до ' + dlong(g.deadline) + ', ' + Math.max(0, daysTo(g.deadline)) + ' дн' : '') + '</span></button>';
+    return '<button class="gc" data-a="goal" data-i="' + i + '"><span class="gt">' + esc(g.title) + '</span><span class="gv">' + '<b>' + (c == null ? '—' : fmt(c)) + '</b> → ' + fmt(g.target) + ' ' + esc(g.unit) + '</span><span class="gb"><i style="width:' + (p * 100) + '%"></i></span><span class="gm">' + (c == null ? 'нажми и внеси первый замер' : Math.round(p * 100) + '%') + (g.deadline ? ' · до ' + dlong(g.deadline) + ', ' + Math.max(0, daysTo(g.deadline)) + ' дн' : '') + '</span>' + (() => { const iv = gInv(g); return iv.parts.length ? '<span class="gi">Вложено: ' + esc(invText(iv.parts)) + '</span>' : ''; })() + '</button>';
   }).join('') + '<button class="gc add" data-a="goal" data-i="-1">' + ic('plus') + 'Цель</button></div>';
 }
 function editGoal(i) {
@@ -334,12 +347,13 @@ function editGoal(i) {
     if (isNew) goals().push(Object.assign({ id: uid() }, g)); saveCfg();
   };
   if (isNew) { sheet('Новая цель', form, save); return; }
-  const l = gLog(g), fc = gForecast(g), linked = cfg.items.filter((x) => x.goalId === g.id), feed = gFeed(g);
+  const l = gLog(g), fc = gForecast(g), linked = cfg.items.filter((x) => x.goalId === g.id), feed = gFeed(g), iv = gInv(g), ivm = gInv(g, today().slice(0, 7));
   const body = '<div class="nums"><div><b>' + fmt(gStart(g)) + '</b><span>старт</span></div><div class="cur"><b>' + fmt(gCur(g)) + '</b><span>сейчас</span></div><div><b>' + fmt(g.target) + '</b><span>цель, ' + esc(g.unit) + '</span></div></div>' +
     '<div class="gb" style="margin:0 0 12px"><i style="width:' + gPct(g) * 100 + '%"></i></div><div class="fc ' + fc.cls + '">' + esc(fc.t) + '</div>' +
+    '<div class="lbl" style="margin:0 0 8px">Вложено в цель</div>' + (iv.parts.length ? '<div class="tiles" style="margin-bottom:6px">' + iv.parts.map((e) => '<div class="tile"><b>' + fmt(e.v) + '</b><span>' + esc(e.l) + '</span></div>').join('') + '<div class="tile"><b>' + iv.days + '</b><span>дней в работе</span></div></div><p class="sub" style="margin:0 0 14px">В этом месяце: ' + (ivm.parts.length ? esc(invText(ivm.parts)) : 'пока ничего') + (feed ? ' · ' + feed + ' дн подряд' : '') + '</p>' : '<p class="empty" style="margin-bottom:10px">Пока пусто. Каждое выполненное дело, привязанное к цели, добавит сюда тренировки, часы, деньги — что укажешь в деле.</p>') +
     '<div class="add" style="margin-top:0"><input id="gv" inputmode="decimal" placeholder="Новый замер, ' + esc(g.unit) + '"><input id="gd" type="date" value="' + today() + '" style="flex:0 0 150px"><button type="button" class="pill on" id="gadd">' + ic('plus') + '</button></div>' +
     '<div class="lbl" style="margin:14px 0 4px">Что её двигает каждый день' + (feed ? ' · ' + feed + ' дн подряд' : '') + '</div>' +
-    (linked.length ? linked.map((x) => '<div class="gl"><span>' + esc(x.title) + '</span><span class="sub">' + esc(x.time || 'весь день') + '</span></div>').join('') : '<p class="empty">Пока ничего. Открой дело в «Идеальном дне» и выбери эту цель в поле «Ради цели».</p>') +
+    (linked.length ? linked.map((x) => '<div class="gl"><span>' + esc(x.title) + '<span class="sub" style="display:block;font-size:12px">' + (x.inv && x.inv.u ? '+' + fmt(x.inv.n ?? 1) + ' ' + esc(x.inv.u) + ' за раз' : 'считаются разы') + '</span></span><span class="sub">' + (iv.per[x.id] || 0) + ' раз</span></div>').join('') : '<p class="empty">Пока ничего. Открой дело в списке «Сегодня» (карандаш) и выбери эту цель в поле «Ради цели».</p>') +
     (cfg.ch.goalId === g.id ? '<div class="gl"><span>Вызов: ' + esc(cfg.ch.title) + '</span><span class="sub">месяц</span></div>' : '') +
     '<div class="lbl" style="margin:14px 0 4px">Замеры</div>' + (l.length ? l.slice().reverse().map((e) => '<div class="gl"><span>' + dlong(e.d) + '</span><span>' + fmt(e.v) + ' ' + esc(g.unit) + ' <button type="button" class="x" data-gx="' + e.d + '" aria-label="Удалить замер" style="color:var(--mut);width:28px">✕</button></span></div>').join('') : '<p class="empty">Замеров ещё нет.</p>') +
     '<details style="margin-top:14px"><summary class="lnk">Изменить цель</summary><div style="margin-top:10px">' + form + '</div></details>';
@@ -395,7 +409,7 @@ function rDay() {
   const must = all.filter((x) => x.nn), mustDone = must.filter((x) => done.has(x.id)).length;
   const ctl = '<span style="display:flex;gap:6px"><button class="pill' + (editMode ? ' on' : '') + '" data-a="emode" aria-label="Редактировать">' + ic('pen') + '</button><button class="pill" data-a="edit" aria-label="Добавить">' + ic('plus') + '</button></span>';
   return top('Рубеж') + '<div class="week">' + wkHtml + '</div>' + head + goalStrip() + focus +
-    '<div class="sh"><div><div class="lbl">Расписание' + (must.length ? ' · <span class="nnc' + (mustDone === must.length ? ' ok' : '') + '">NON-NEGOTIABLE ' + mustDone + '/' + must.length + '</span>' : '') + '</div><h2>Идеальный день</h2></div>' + ctl + '</div>' + (all.map(rowHtml).join('') || '<p class="empty">Добавь первое дело кнопкой «+».</p>');
+    '<div class="sh"><div><div class="lbl">Расписание' + (must.length ? ' · <span class="nnc' + (mustDone === must.length ? ' ok' : '') + '">NON-NEGOTIABLE ' + mustDone + '/' + must.length + '</span>' : '') + '</div><h2>' + (sel === t ? 'Сегодня' : WDS[d0.getDay()] + ', ' + d0.getDate() + ' ' + MG[d0.getMonth()]) + '</h2></div>' + ctl + '</div>' + (all.map(rowHtml).join('') || '<p class="empty">Добавь первое дело кнопкой «+».</p>');
 }
 
 function chDays() { const c = cfg.ch; const out = []; for (let i = 0; i < c.days; i++) out.push(addD(c.start, i)); return out; }
@@ -551,8 +565,8 @@ const fld = (lab, name, val, type) => '<label class="fld">' + lab + (type === 'a
 
 function editItem(id) {
   const x = cfg.items.find((i) => i.id === id) || { time: '', title: '', sub: '', nn: false };
-  sheet(id ? 'Дело' : 'Новое дело', fld('Время', 'time', x.time, 'time') + fld('Название', 'title', x.title) + fld('Подпись — зачем это', 'sub', x.sub) + '<label class="fld">Ради цели<select name="goal">' + goalOpts(x.goalId) + '</select></label><label class="fld">Отмечать само<select name="auto">' + [['', 'нет, вручную'], ['workout', 'когда отмечена тренировка'], ['spt', 'испанский по плейлистам: 30 минут за день']].map(([v, l]) => '<option value="' + v + '"' + ((x.auto || '') === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label><label class="cbx"><input type="checkbox" name="nn"' + (x.nn ? ' checked' : '') + '> Обязательно — без него нет победы</label>', (f) => {
-    const v = { time: f.time.value, title: f.title.value.trim(), sub: f.sub.value.trim(), nn: f.nn.checked, goalId: f.goal.value, auto: f.auto.value };
+  sheet(id ? 'Дело' : 'Новое дело', fld('Время', 'time', x.time, 'time') + fld('Название', 'title', x.title) + fld('Подпись — зачем это', 'sub', x.sub) + '<label class="fld">Ради цели<select name="goal">' + goalOpts(x.goalId) + '</select></label><div class="fld" style="margin-top:-4px">Что даёт одно выполнение цели<div style="display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px"><input name="invn" inputmode="decimal" value="' + esc(x.inv && x.inv.n != null ? String(x.inv.n).replace('.', ',') : '1') + '" aria-label="Сколько"><input name="invu" value="' + esc(x.inv ? x.inv.u : '') + '" placeholder="тренировок, ч, CLP, страниц…" aria-label="Чего"></div><span style="font-size:12px">Например: 1 тренировок · 1,5 ч · 10000 CLP. Пусто — считаются разы.</span></div><label class="fld">Отмечать само<select name="auto">' + [['', 'нет, вручную'], ['workout', 'когда отмечена тренировка'], ['spt', 'испанский по плейлистам: 30 минут за день']].map(([v, l]) => '<option value="' + v + '"' + ((x.auto || '') === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label><label class="cbx"><input type="checkbox" name="nn"' + (x.nn ? ' checked' : '') + '> Обязательно — без него нет победы</label>', (f) => {
+    const v = { time: f.time.value, title: f.title.value.trim(), sub: f.sub.value.trim(), nn: f.nn.checked, goalId: f.goal.value, auto: f.auto.value, inv: { n: num(f.invn.value) ?? 1, u: f.invu.value.trim() } };
     if (!v.title) { f.title.focus(); return false; }
     if (id) Object.assign(x, v); else cfg.items.push(Object.assign({ id: uid() }, v));
     saveCfg(); if (rec(today())) setRec(today(), () => {});
@@ -644,7 +658,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'fback' || a === 'fpause') { setRec(today(), (r) => { if (a === 'fback') r.fb = (r.fb || 0) + 1; else r.fp = (r.fp || 0) + 1; }); tab = 'day'; sel = today(); history.replaceState(null, '', '#day'); layer.innerHTML = ''; layer.dataset.k = ''; render(); }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && layer.dataset.k === 'sheet') closeSheet(); });
-const VER = '7';
+const VER = '8';
 const checkVer = () => {
   if (!/github\.io$/.test(location.hostname)) return;
   fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
@@ -668,7 +682,7 @@ autoSync();
   if (!window.claude || !window.claude.use) return;
   const d = await window.claude.use('db'); if (!d) { render(); return; }
   db = d;
-  const t = today(), yms = [0, 1, 2, 3, 4].map((k) => { const x = new Date(); x.setDate(1); x.setMonth(x.getMonth() - k); return x.getFullYear() + '-' + pad(x.getMonth() + 1); });
+  const t = today(), yms = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((k) => { const x = new Date(); x.setDate(1); x.setMonth(x.getMonth() - k); return x.getFullYear() + '-' + pad(x.getMonth() + 1); });
   try {
     const s = await db.doc('cfg/main').get();
     if (s.exists) { cfgSaved = true; cfg = Object.assign(JSON.parse(JSON.stringify(DEF)), s.data()); cfg = JSON.parse(JSON.stringify(cfg)); cache(); migrate(); }
