@@ -135,6 +135,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .nums .cur b{color:var(--teal)}
 .fc{background:var(--card2);border-radius:14px;padding:12px;font-size:13.5px;margin-bottom:12px}
 .fc.ok{box-shadow:inset 3px 0 0 var(--teal)}.fc.bad{box-shadow:inset 3px 0 0 var(--red)}
+.av{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column}
+.avb{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 6px) 10px 6px;background:#0b0c0c;border-bottom:1px solid var(--line)}
+.avb b{text-align:center;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avb .pill{height:34px}
+.av iframe{flex:1;width:100%;border:0;background:#fff}
+.cv .lv{position:relative;display:flex;gap:4px;margin-top:10px}
+.cv .lv span{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden}.cv .lv i{display:block;height:100%;background:var(--teal)}
+.cv .lvl{position:relative;display:flex;gap:4px;font-size:10.5px;color:rgba(255,255,255,.6);margin-top:3px}.cv .lvl span{flex:1}
 .gl{display:flex;justify-content:space-between;padding:8px 2px;border-bottom:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}
 .note{font-size:12px;color:var(--mut);text-align:center;margin-top:8px}
 .lnk{color:var(--teal);font-size:13px;font-weight:600;text-decoration:none}
@@ -187,7 +195,7 @@ const DEF = {
     it('08:00', 'Глубокая работа', 'Работа: одна главная задача', false),
     it('13:00', 'Обед', 'Без экрана', false),
     it('14:00', 'Глубокая работа (2)', 'Свои проекты', false),
-    it('18:30', 'Испанский', '30 минут: тренажёр или книга', true),
+    it('18:30', 'Испанский', '30 минут: тренажёр или книга', true, 'spt'),
     it('19:30', 'Семья', 'Телефон в другой комнате', false),
     it('21:00', '«Три основы»', 'Одна страница и конспект', false),
     it('22:30', 'Отбой', 'Свет выключен до 23:00', false)
@@ -316,10 +324,10 @@ function goalStrip() {
 }
 function editGoal(i) {
   const isNew = i < 0, g = isNew ? { title: '', unit: '', target: null, start: null, deadline: '', log: [] } : goals()[i];
-  const form = fld('Что хочешь получить', 'title', g.title) + fld('Единица (кг, %, CLP, страниц…)', 'unit', g.unit) + fld('Финальное значение', 'target', g.target ?? '', 'text') + fld('Стартовое значение (если пусто — первый замер)', 'start', g.start ?? '', 'text') + fld('Срок', 'deadline', g.deadline, 'date');
+  const form = fld('Что хочешь получить', 'title', g.title) + fld('Единица (кг, %, CLP, страниц…)', 'unit', g.unit) + fld('Финальное значение', 'target', g.target ?? '', 'text') + fld('Стартовое значение (если пусто — первый замер)', 'start', g.start ?? '', 'text') + fld('Срок', 'deadline', g.deadline, 'date') + '<label class="fld">Замеры<select name="src"><option value="">вношу вручную</option><option value="spt"' + (g.src === 'spt' ? ' selected' : '') + '>сами: пройдено уроков в «Испанском по плейлистам»</option></select></label>';
   const save = (f) => {
     const t = num(f.target.value); if (!f.title.value.trim() || t == null) { (f.title.value.trim() ? f.target : f.title).focus(); return false; }
-    Object.assign(g, { title: f.title.value.trim(), unit: f.unit.value.trim(), target: t, start: num(f.start.value), deadline: f.deadline.value });
+    Object.assign(g, { title: f.title.value.trim(), unit: f.unit.value.trim(), target: t, start: num(f.start.value), deadline: f.deadline.value, src: f.src.value });
     if (isNew) goals().push(Object.assign({ id: uid() }, g)); saveCfg();
   };
   if (isNew) { sheet('Новая цель', form, save); return; }
@@ -408,9 +416,61 @@ function cover(c, i) {
   const art = '<svg class="art" viewBox="0 0 160 160" aria-hidden="true"><circle cx="110" cy="70" r="58" fill="hsl(' + h + ' 60% 55% / .22)"/><circle cx="110" cy="70" r="34" fill="hsl(' + h + ' 70% 60% / .35)"/><text x="110" y="88" text-anchor="middle" font-family="Oswald, Arial Narrow, sans-serif" font-size="52" fill="hsl(' + h + ' 80% 85% / .9)">' + esc(c.title.slice(0, 1).toUpperCase()) + '</text></svg>';
   return '<button class="cv" data-a="course" data-i="' + i + '" style="background:linear-gradient(160deg,hsl(' + h + ' 35% 22%),hsl(' + h + ' 30% 9%) 70%)">' + art + '<span class="bd">' + (k === n && n ? 'Пройден' : k + ' из ' + n) + '</span><span class="ct">' + esc(c.title) + '</span><span class="cd">' + esc(c.desc) + '</span><span class="pg"><i style="width:' + (n ? k / n * 100 : 0) + '%"></i></span></button>';
 }
+const SPT_URL = 'https://shomawinner762x39.github.io/spanish-trainer/';
+const SPT_LV = ['A00', 'A0', 'A1', 'A2', 'B1'];
+const onPages = () => /github\.io$/.test(location.hostname);
+function sptData() {
+  try {
+    const s = JSON.parse(localStorage.getItem('spt-progress') || 'null'); if (!s || !s.done) return null;
+    const ok = (id) => !!(s.done[id] && s.done[id].passed);
+    const lv = SPT_LV.map((c, k) => { let n = 0; for (let id = k * 50 + 1; id <= k * 50 + 50; id++) if (ok(id)) n++; return n; });
+    let next = 1; while (next <= 250 && ok(next)) next++;
+    let sec = 0; try { const t = JSON.parse(localStorage.getItem('spt-time2') || 'null'); const v = t && t.days && t.days[today()]; sec = typeof v === 'number' ? v : (v && typeof v === 'object' ? Object.values(v).reduce((a, b) => a + (+b || 0), 0) : 0); } catch (e) {}
+    return { passed: lv.reduce((a, b) => a + b, 0), lv, next, level: SPT_LV[Math.min(4, Math.floor((next - 1) / 50))], min: Math.round(sec / 60) };
+  } catch (e) { return null; }
+}
+function sptCover(c, i) {
+  const d = sptData(), h = c.hue;
+  const lv = SPT_LV.map((code, k) => '<span><i style="width:' + ((d ? d.lv[k] : 0) / 50 * 100) + '%"></i></span>').join('');
+  const inner = '<span class="bd">' + (d ? d.passed + ' из 250' : 'Тренажёр') + '</span><span class="ct">' + esc(c.title) + '</span><span class="cd">' +
+    (d ? (d.next > 250 ? 'Курс пройден' : 'Дальше: урок ' + d.next + ' · ' + d.level) + (d.min ? ' · сегодня ' + d.min + ' мин' : '') : esc(c.desc)) + '</span>' +
+    '<span class="lv">' + lv + '</span><span class="lvl">' + SPT_LV.map((x) => '<span>' + x + '</span>').join('') + '</span>';
+  const style = ' style="background:linear-gradient(160deg,hsl(' + h + ' 45% 26%),hsl(' + h + ' 30% 9%) 72%)"';
+  const art = '<svg class="art" viewBox="0 0 160 160" aria-hidden="true"><circle cx="112" cy="66" r="56" fill="hsl(' + h + ' 70% 55% / .2)"/><path d="M92 40v52l46-26z" fill="hsl(' + h + ' 80% 80% / .85)"/></svg>';
+  return onPages() ? '<button class="cv" data-a="app" data-i="' + i + '"' + style + '>' + art + inner + '</button>'
+    : '<a class="cv" href="' + SPT_URL + '" target="_blank" rel="noopener"' + style + '>' + art + inner + '</a>';
+}
+function openApp(i) {
+  const c = cfg.courses[i]; if (!c) return;
+  layer.dataset.k = 'app';
+  layer.innerHTML = '<div class="av"><div class="avb"><button class="pill" data-a="appclose">‹ Рубеж</button><b>' + esc(c.title) + '</b><a class="pill" href="' + SPT_URL + '" target="_blank" rel="noopener" aria-label="Открыть отдельно">↗</a></div><iframe src="' + SPT_URL + '" allow="autoplay" title="' + esc(c.title) + '"></iframe></div>';
+  history.replaceState(null, '', '#spanish');
+}
+let syncing = false;
+function autoSync() {
+  if (syncing) return; const d = sptData(); if (!d) return;
+  syncing = true;
+  try {
+    const t = today(), r = rec(t), done = new Set(r?.done || []);
+    const need = cfg.items.filter((x) => x.auto === 'spt' && !done.has(x.id) && d.min >= 30);
+    let cfgCh = false;
+    goals().filter((g) => g.src === 'spt').forEach((g) => { const l = g.log || (g.log = []); const e = l.find((z) => z.d === t); if (e ? e.v !== d.passed : gCur(g) !== d.passed) { g.log = l.filter((z) => z.d !== t).concat({ d: t, v: d.passed }); cfgCh = true; } });
+    if (cfgCh) saveCfg();
+    if (need.length) setRec(t, (rr) => { need.forEach((x) => { if (!rr.done.includes(x.id)) rr.done.push(x.id); }); });
+    else if (cfgCh) render();
+  } finally { syncing = false; }
+}
+function migrate() {
+  cfg.mig = cfg.mig || [];
+  if (cfg.mig.includes('spt1')) return;
+  cfg.mig.push('spt1');
+  if (!cfg.courses.some((c) => c.kind === 'spt')) cfg.courses.unshift({ id: 'c0', kind: 'spt', title: 'Испанский по плейлистам', desc: 'Методика «50 уроков»: 250 уроков A00→B1, все времена и лица', hue: 160, link: SPT_URL, mods: [] });
+  saveCfg();
+}
+
 function rAc() {
   const all = cfg.courses.reduce((a, c) => a + c.mods.length, 0), dn = cfg.courses.reduce((a, c) => a + c.mods.filter((m) => m.done).length, 0);
-  return top('Академия') + '<div class="prog"><span>Прогресс Академии</span><b>' + dn + ' из ' + all + '</b></div><div class="sh" style="margin-top:4px"><div><h2>Курсы и направления</h2></div><button class="pill" data-a="course" data-i="-1">' + ic('plus') + '</button></div>' + cfg.courses.map(cover).join('');
+  return top('Академия') + '<div class="prog"><span>Прогресс Академии</span><b>' + dn + ' из ' + all + '</b></div><div class="sh" style="margin-top:4px"><div><h2>Курсы и направления</h2></div><button class="pill" data-a="course" data-i="-1">' + ic('plus') + '</button></div>' + cfg.courses.map((c, i) => c.kind === 'spt' ? sptCover(c, i) : cover(c, i)).join('');
 }
 
 const DUMB = '<svg viewBox="0 0 200 120" aria-hidden="true"><rect x="20" y="30" width="22" height="60" rx="6" fill="#1b1b1b"/><rect x="44" y="40" width="14" height="40" rx="4" fill="#333"/><rect x="58" y="54" width="84" height="12" rx="6" fill="#555"/><rect x="142" y="40" width="14" height="40" rx="4" fill="#333"/><rect x="158" y="30" width="22" height="60" rx="6" fill="#1b1b1b"/><ellipse cx="100" cy="108" rx="80" ry="6" fill="#000" opacity=".12"/></svg>';
@@ -476,10 +536,10 @@ const fld = (lab, name, val, type) => '<label class="fld">' + lab + (type === 'a
 
 function editItem(id) {
   const x = cfg.items.find((i) => i.id === id) || { time: '', title: '', sub: '', nn: false };
-  sheet(id ? 'Дело' : 'Новое дело', fld('Время', 'time', x.time, 'time') + fld('Название', 'title', x.title) + fld('Подпись — зачем это', 'sub', x.sub) + '<label class="fld">Ради цели<select name="goal">' + goalOpts(x.goalId) + '</select></label><label class="cbx"><input type="checkbox" name="nn"' + (x.nn ? ' checked' : '') + '> Обязательно — без него нет победы</label>', (f) => {
-    const v = { time: f.time.value, title: f.title.value.trim(), sub: f.sub.value.trim(), nn: f.nn.checked, goalId: f.goal.value };
+  sheet(id ? 'Дело' : 'Новое дело', fld('Время', 'time', x.time, 'time') + fld('Название', 'title', x.title) + fld('Подпись — зачем это', 'sub', x.sub) + '<label class="fld">Ради цели<select name="goal">' + goalOpts(x.goalId) + '</select></label><label class="fld">Отмечать само<select name="auto">' + [['', 'нет, вручную'], ['workout', 'когда отмечена тренировка'], ['spt', 'испанский по плейлистам: 30 минут за день']].map(([v, l]) => '<option value="' + v + '"' + ((x.auto || '') === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label><label class="cbx"><input type="checkbox" name="nn"' + (x.nn ? ' checked' : '') + '> Обязательно — без него нет победы</label>', (f) => {
+    const v = { time: f.time.value, title: f.title.value.trim(), sub: f.sub.value.trim(), nn: f.nn.checked, goalId: f.goal.value, auto: f.auto.value };
     if (!v.title) { f.title.focus(); return false; }
-    if (id) Object.assign(x, v); else cfg.items.push(Object.assign({ id: uid(), auto: '' }, v));
+    if (id) Object.assign(x, v); else cfg.items.push(Object.assign({ id: uid() }, v));
     saveCfg(); if (rec(today())) setRec(today(), () => {});
   }, id ? () => { cfg.items = cfg.items.filter((i) => i.id !== id); saveCfg(); } : null);
 }
@@ -560,6 +620,8 @@ document.addEventListener('click', (e) => {
   else if (a === 'chnew') editCh(true);
   else if (a === 'course') editCourse(+b.dataset.i);
   else if (a === 'goal') editGoal(+b.dataset.i);
+  else if (a === 'app') openApp(+b.dataset.i);
+  else if (a === 'appclose') { layer.innerHTML = ''; layer.dataset.k = ''; tab = 'academy'; history.replaceState(null, '', '#academy'); render(); autoSync(); }
   else if (a === 'prog') editProg(+b.dataset.i);
   else if (a === 'cat') { trCat = b.dataset.c; render(); }
   else if (a === 'mon') { const [y, m] = statYM.split('-').map(Number); const d = new Date(y, m - 1 + +b.dataset.n, 1); statYM = d.getFullYear() + '-' + pad(d.getMonth() + 1); loadMonth(statYM); render(); }
@@ -567,7 +629,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'fback' || a === 'fpause') { setRec(today(), (r) => { if (a === 'fback') r.fb = (r.fb || 0) + 1; else r.fp = (r.fp || 0) + 1; }); tab = 'day'; sel = today(); history.replaceState(null, '', '#day'); layer.innerHTML = ''; layer.dataset.k = ''; render(); }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && layer.dataset.k === 'sheet') closeSheet(); });
-const VER = '4';
+const VER = '5';
 const checkVer = () => {
   if (!/github\.io$/.test(location.hostname)) return;
   fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
@@ -579,9 +641,13 @@ const checkVer = () => {
 };
 checkVer();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVer(); });
-const fromHash = () => { const h = location.hash.slice(1); if (TABS.some((t) => t[0] === h)) tab = h; render(); };
+const fromHash = () => { const h = location.hash.slice(1); if (TABS.some((t) => t[0] === h)) tab = h; render(); if (h === 'spanish' && onPages()) { tab = 'academy'; render(); const i = cfg.courses.findIndex((c) => c.kind === 'spt'); if (i >= 0) openApp(i); } };
+window.addEventListener('storage', (e) => { if (e.key && e.key.indexOf('spt-') === 0) { autoSync(); if (!layer.dataset.k || layer.dataset.k === 'app') { const keep = layer.dataset.k; render(); if (keep === 'app') layer.dataset.k = 'app'; } } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) autoSync(); });
+migrate();
 window.addEventListener('hashchange', fromHash);
 fromHash();
+autoSync();
 
 (async () => {
   if (!window.claude || !window.claude.use) return;
@@ -590,7 +656,7 @@ fromHash();
   const t = today(), yms = [0, 1, 2, 3, 4].map((k) => { const x = new Date(); x.setDate(1); x.setMonth(x.getMonth() - k); return x.getFullYear() + '-' + pad(x.getMonth() + 1); });
   try {
     const s = await db.doc('cfg/main').get();
-    if (s.exists) { cfgSaved = true; cfg = Object.assign(JSON.parse(JSON.stringify(DEF)), s.data()); cfg = JSON.parse(JSON.stringify(cfg)); cache(); }
+    if (s.exists) { cfgSaved = true; cfg = Object.assign(JSON.parse(JSON.stringify(DEF)), s.data()); cfg = JSON.parse(JSON.stringify(cfg)); cache(); migrate(); }
     else if (localStorage.getItem(LS)) saveCfg();
   } catch (e) { console.warn(e); }
   await Promise.all(yms.map(loadMonth));
