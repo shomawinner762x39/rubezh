@@ -585,6 +585,7 @@ function autoSync() {
 }
 function migrate() {
   cfg.mig = cfg.mig || [];
+  if (!cfg.mig.includes('push30')) { cfg.mig.push('push30'); const st = mtS(); if ((st.lv.push || 0) < 6) st.lv.push = 6; saveCfg(); }
   if (!cfg.mig.includes('mt1')) { cfg.mig.push('mt1'); delete cfg.programs; cfg.items.forEach((x) => { if (x.sub === 'Программа из «Тренировок»') x.sub = 'Мастер тела: тренировка дня'; }); saveCfg(); }
   if (!cfg.mig.includes('kind1')) { cfg.mig.push('kind1'); goals().forEach((g) => { if (!g.kind) g.kind = (g.src === 'spt' || /кг|kg|lb|%|см|cm/i.test(g.unit || '') || /масс|вес|жир|талия/i.test(g.title || '')) ? 'measure' : 'steps'; }); saveCfg(); }
   if (!cfg.mig.includes('sub1')) { cfg.mig.push('sub1'); cfg.items.forEach((x) => { const g = gById(x.goalId); if (!g) return; if (!x.subId) { const z = { id: uid(), title: x.title, u: (x.inv && x.inv.u || 'раз').trim() || 'раз', n: x.inv && num(x.inv.n) != null ? num(x.inv.n) : 1, ask: !!(x.inv && x.inv.ask), target: null }; subs(g).push(z); x.subId = z.id; } delete x.inv; }); saveCfg(); }
@@ -705,7 +706,7 @@ function rTr() {
   else { const done = tt === 'S' ? dS : dF; cta = '<div class="card mtcta' + (done ? '' : ' go') + '"><span class="lbl">' + (done ? '✓ Сегодня сделано' : 'Сегодня по плану') + '</span><h2>' + (tt === 'S' ? 'Сила и элементы' : 'Гибкость') + '</h2><p class="sub">' + (tt === 'S' ? '≈ 50 минут · разминка, навыки, сила, кор' : '≈ 20 минут · 5 зон, таймер сам считает') + '</p>' + prev(tt) + '<button class="bt' + (done ? ' g' : '') + '" data-a="mt-sess" data-k="' + tt + '" style="width:100%">' + (done ? 'Сделать ещё раз' : 'Начать тренировку') + '</button>' + other(tt) + '</div>'; }
   const guide = '<details class="card mtgd"><summary><b>Как это работает</b></summary><ol><li>Открываешь вкладку — видно, что сегодня по плану. Жмёшь «Начать тренировку».</li><li>Дальше приложение ведёт само: разминка, потом каждый подход по очереди — что делать, сколько, видео техники. После подхода вводишь, сколько получилось, и сам идёт таймер отдыха.</li><li>Каждое повторение — чисто. Как только техника поплыла, подход закончен.</li><li>В конце приложение проверит нормативы. Взял — со следующей тренировки ты на новой ступени. Не взял — та же ступень, задача: +1 повтор или +5 секунд.</li><li>Одна ступень обычно занимает 2–6 недель — это нормально.</li></ol><p class="sub">План недели меняется нажатием на день: сила → гибкость → отдых. Силовые лучше не ставить два дня подряд.</p></details>';
   const day = '<div class="sh" style="margin-top:4px"><div><div class="lbl">План недели</div><h2>Тренировка дня</h2></div></div>' + week + cta + guide;
-  const lad = '<div class="sh"><div><div class="lbl">Лестницы</div><h2>Где ты сейчас</h2></div></div><div class="chips">' + MTB.map(([b, t]) => '<button class="pill' + (b === mtBr ? ' on' : '') + '" data-a="mt-br" data-b="' + b + '">' + t + '</button>').join('') + '</div>' +
+  const lad = '<div class="sh"><div><div class="lbl">Лестницы</div><h2>Где ты сейчас</h2></div>' + (st.tested ? '<button class="lnk" data-a="mt-test">пройти тест заново</button>' : '') + '</div><div class="chips">' + MTB.map(([b, t]) => '<button class="pill' + (b === mtBr ? ' on' : '') + '" data-a="mt-br" data-b="' + b + '">' + t + '</button>').join('') + '</div>' +
     MT.filter((l) => l.b === mtBr).map((l) => { const v = mtLv(l.id), n = l.steps.length, op = mtOpen(l.id), dn = v >= n; return '<button class="card mtl' + (op ? '' : ' lk') + '" data-a="mt-l" data-l="' + l.id + '"><div class="row" style="justify-content:space-between"><b>' + esc(l.t) + '</b><span class="sub">' + (dn ? 'пройдено' : (v + 1) + ' из ' + n) + '</span></div><div class="sub" style="margin:2px 0 8px">' + (op ? (dn ? 'Вершина взята: ' + esc(l.steps[n - 1].ru) : 'Сейчас: ' + esc(l.steps[v].ru) + ' · норматив ' + esc(l.steps[v].n)) : MTLOCK[l.id]) + '</div><div class="dots">' + l.steps.map((s, i) => '<i class="' + (i < v ? 'y' : i === v && op ? 'c' : '') + '"></i>').join('') + '</div></button>'; }).join('');
   return top('Тренировки') + head + test + day + lad + '<p class="note">Прогрессии по r/bodyweightfitness, «Overcoming Gravity» (Steven Low) и комплексам гибкости. У каждого упражнения — ссылка на видео техники.</p>';
 }
@@ -721,10 +722,12 @@ function mtLadder(id) {
   sheet(l.t, '<p class="sub" style="margin:0 0 6px">' + esc(l.cue) + '</p><p class="sub" style="margin:0 0 12px;font-size:12px">' + MTK[l.k] + ' Взял норматив — переходи на следующую ступень.</p>' + (op ? '' : '<div class="fc bad">' + MTLOCK[id] + '</div>') +
     l.steps.map((s, i) => '<div class="gl mst' + (i < v ? ' y' : i === v ? ' c' : '') + '"><span style="flex:1;min-width:0"><b>' + (i + 1) + '. ' + esc(s.ru) + '</b><span class="sub" style="display:block;font-size:12px">Норматив: ' + esc(s.n) + ' · <a href="' + mtYT(s.en) + '" target="_blank" rel="noopener">техника на видео</a></span></span><span>' + (i < v ? '✓' : i === v ? 'сейчас' : '') + '</span></div>').join('') +
     (op && v < l.steps.length ? '<button type="button" class="bt" id="mtup" style="width:100%;margin-top:12px">Норматив «' + esc(l.steps[v].n) + '» взят</button>' : '') +
+    (op && v < l.steps.length ? '<button type="button" class="lnk" id="mtfw" style="margin-top:10px;display:block">Слишком легко — шаг вперёд</button>' : '') +
     (v > 0 ? '<button type="button" class="lnk" id="mtdn" style="margin-top:10px;display:block">Слишком тяжело — шаг назад</button>' : ''));
   const f = document.getElementById('sh'); f.querySelector('.btns [data-a=close]').textContent = 'Закрыть';
   f.addEventListener('click', (e) => {
     if (e.target.closest('#mtup')) mtStepUp(id);
+    if (e.target.closest('#mtfw')) { const st = mtS(); st.lv[id] = v + 1; st.hist.push({ d: today(), l: id, s: v }); saveCfg(); mtLadder(id); }
     if (e.target.closest('#mtdn')) { const st = mtS(); st.lv[id] = Math.max(0, v - 1); saveCfg(); mtLadder(id); }
   });
 }
@@ -808,7 +811,7 @@ function woShow() {
       '<p class="sub">' + esc(l.cue) + (s.side ? ' Делай обе стороны, записывай слабую.' : '') + (lv != null ? ' В прошлый раз: ' + lv + (hold ? ' с' : '') + '.' : '') + '</p>' +
       '<div class="wost"><button type="button" class="pill" data-wo="m">−</button><b id="wov"' + (WO.sw ? ' class="run"' : '') + '>' + (WO.sw ? Math.floor((Date.now() - WO.sw) / 1000) : WO.val) + '</b><button type="button" class="pill" data-wo="p">+</button></div>' +
       (hold ? '<button type="button" class="bt g" data-wo="sw" style="margin-bottom:10px">' + (WO.sw ? 'Стоп — записать время' : 'Старт секундомера') + '</button>' : '') + '<span class="sub" style="text-align:center;display:block;margin:-4px 0 12px">' + (hold ? 'секунд удержал' : 'повторений сделал чисто') + '</span>' +
-      '<a class="wol" href="' + mtYT(st.en) + '" target="_blank" rel="noopener">как правильно — видео</a><button type="button" class="bt" data-wo="log">Записать подход</button></div>';
+      '<a class="wol" href="' + mtYT(st.en) + '" target="_blank" rel="noopener">как правильно — видео</a><button type="button" class="bt" data-wo="log">Записать подход</button>' + (mtDone(s.id) ? '' : '<button type="button" class="lnk" data-wo="easy" style="margin-top:12px">Слишком легко — дай сложнее</button>') + '</div>';
   }
   if (WO.mode === 'sum') body = woSumHtml();
   layer.innerHTML = '<div class="wo">' + head + body + '</div>';
@@ -846,12 +849,13 @@ layer.addEventListener('click', (e) => {
   else if (a === 'm' || a === 'p') { WO.val = Math.max(0, (WO.val || 0) + (a === 'p' ? 1 : -1) * (s.u === 'с' ? 5 : 1)); if (WO.sw) WO.sw = 0; document.getElementById('wov').textContent = WO.val; }
   else if (a === 'sw') { if (WO.sw) { WO.val = Math.floor((Date.now() - WO.sw) / 1000); WO.sw = 0; } else WO.sw = Date.now(); woShow(); }
   else if (a === 'log') { if (WO.sw) { WO.val = Math.floor((Date.now() - WO.sw) / 1000); WO.sw = 0; } const l = WO.log[s.id] || (WO.log[s.id] = []); l[s.i] = WO.val || 0; woSave(); woNext(); }
+  else if (a === 'easy') { const id = s.id, st = mtS(), v = mtLv(id); if (v < mtL(id).steps.length) { st.lv[id] = v + 1; st.hist.push({ d: today(), l: id, s: v }); saveCfg(); delete WO.log[id]; WO.steps = woBuild(WO.k); while (WO.i > 0 && WO.steps[WO.i - 1] && WO.steps[WO.i - 1].id === id) WO.i--; WO.val = null; WO.sw = 0; woSave(); woShow(); } }
   else if (a === 'fup') { const id = b.dataset.id, st = mtS(), v = mtLv(id); st.lv[id] = v + 1; st.hist.push({ d: today(), l: id, s: v }); saveCfg(); b.outerHTML = '<span class="sub" style="color:var(--teal)">✓ ступень взята</span>'; }
 });
 const MTQ = [
-  ['push', 'Сколько классических отжиманий сделаешь подряд?', [['0', 1], ['1–4', 2], ['5–11', 3], ['12–19', 4], ['20+', 5]]],
-  ['pull', 'Сколько подтягиваний подряд?', [['вис тяжело', 0], ['0, вишу 30 с', 1], ['1–3', 2], ['4–7', 3], ['8–11', 4], ['12+', 5]]],
-  ['dip', 'Отжимания на брусьях?', [['не держу упор', 0], ['держу упор, 0 раз', 1], ['1–7', 2], ['8–14', 3], ['15+', 5]]],
+  ['push', 'Сколько классических отжиманий сделаешь подряд?', [['0', 1], ['1–4', 2], ['5–11', 3], ['12–19', 4], ['20–29', 5], ['30–39', 6], ['40+ или уже делаю лучника', 7]]],
+  ['pull', 'Сколько подтягиваний подряд?', [['вис тяжело', 0], ['0, вишу 30 с', 1], ['1–3', 2], ['4–7', 3], ['8–11', 4], ['12–14', 5], ['15–19', 6], ['20+ или уже лучника', 7]]],
+  ['dip', 'Отжимания на брусьях?', [['не держу упор', 0], ['держу упор, 0 раз', 1], ['1–7', 2], ['8–14', 3], ['15–24', 4], ['25+', 5]]],
   ['legs', 'Ноги?', [['20 приседаний тяжело', 0], ['20 приседаний легко', 1], ['болгарский 10 легко', 3], ['пистолетик с опорой', 4], ['пистолетик чисто', 6]]],
   ['core', 'Кор?', [['планка меньше 45 с', 0], ['планка 45 с+', 1], ['колени к груди в висе ×10', 4], ['прямые ноги в висе ×10', 5], ['ноги к перекладине ×8', 6]]],
   ['hs', 'Стойка на руках?', [['никогда не стоял', 0], ['пайк-упор держу', 1], ['у стены 30 с', 2], ['у стены лицом 45 с', 3], ['свободно 10 с', 5]]],
@@ -1025,7 +1029,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'fback' || a === 'fpause') { setRec(today(), (r) => { if (a === 'fback') r.fb = (r.fb || 0) + 1; else r.fp = (r.fp || 0) + 1; }); tab = 'day'; sel = today(); history.replaceState(null, '', '#day'); layer.innerHTML = ''; layer.dataset.k = ''; render(); }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && layer.dataset.k === 'sheet') closeSheet(); });
-const VER = '17';
+const VER = '18';
 const checkVer = () => {
   if (!/github\.io$/.test(location.hostname)) return;
   fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
